@@ -1,0 +1,254 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { nanoid } from 'nanoid';
+import { Project, Table, Relationship, Column } from '@/types/schema';
+
+interface SchemaStore {
+    projects: Project[];
+    activeProjectId: string | null;
+
+    // Project Actions
+    createProject: (name: string) => string;
+    deleteProject: (id: string) => void;
+    setActiveProject: (id: string | null) => void;
+    updateProjectName: (id: string, name: string) => void;
+
+    // Schema Actions (for active project)
+    addTable: (table: Omit<Table, 'id'>) => void;
+    updateTable: (tableId: string, updates: Partial<Table>) => void;
+    deleteTable: (tableId: string) => void;
+
+    addColumn: (tableId: string, column: Omit<Column, 'id'>) => void;
+    updateColumn: (tableId: string, columnId: string, updates: Partial<Column>) => void;
+    deleteColumn: (tableId: string, columnId: string) => void;
+
+    addRelationship: (rel: Omit<Relationship, 'id'>) => void;
+    deleteRelationship: (id: string) => void;
+
+    // Utils
+    getActiveProject: () => Project | undefined;
+    importProject: (project: Project) => void;
+    importSchema: (schema: Project['schema']) => void;
+    _hasHydrated: boolean;
+    setHasHydrated: (state: boolean) => void;
+}
+
+export const useSchemaStore = create<SchemaStore>()(
+    persist(
+        (set, get) => ({
+            projects: [],
+            activeProjectId: null,
+            _hasHydrated: false,
+            setHasHydrated: (state) => set({ _hasHydrated: state }),
+
+            createProject: (name) => {
+                const id = nanoid();
+                const newProject: Project = {
+                    id,
+                    name,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    schema: {
+                        tables: [],
+                        relationships: [],
+                    },
+                };
+                set((state) => ({
+                    projects: [...state.projects, newProject],
+                    activeProjectId: id,
+                }));
+                return id;
+            },
+
+            deleteProject: (id) => set((state) => ({
+                projects: state.projects.filter((p) => p.id !== id),
+                activeProjectId: state.activeProjectId === id ? null : state.activeProjectId,
+            })),
+
+            setActiveProject: (id) => set({ activeProjectId: id }),
+
+            updateProjectName: (id, name) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === id ? { ...p, name, updatedAt: new Date().toISOString() } : p
+                ),
+            })),
+
+            getActiveProject: () => {
+                const { projects, activeProjectId } = get();
+                return projects.find((p) => p.id === activeProjectId);
+            },
+
+            addTable: (table) => set((state) => {
+                const activeProject = state.projects.find((p) => p.id === state.activeProjectId);
+                if (!activeProject) return state;
+
+                const newTable: Table = {
+                    ...table,
+                    id: nanoid(),
+                    columns: table.columns || [],
+                };
+
+                return {
+                    projects: state.projects.map((p) =>
+                        p.id === state.activeProjectId
+                            ? {
+                                ...p,
+                                schema: { ...p.schema, tables: [...p.schema.tables, newTable] },
+                                updatedAt: new Date().toISOString()
+                            }
+                            : p
+                    ),
+                };
+            }),
+
+            updateTable: (tableId, updates) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.map((t) => t.id === tableId ? { ...t, ...updates } : t)
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            deleteTable: (tableId) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.filter((t) => t.id !== tableId),
+                                relationships: p.schema.relationships.filter(
+                                    (r) => r.sourceTableId !== tableId && r.targetTableId !== tableId
+                                )
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            addColumn: (tableId, column) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.map((t) =>
+                                    t.id === tableId
+                                        ? { ...t, columns: [...t.columns, { ...column, id: nanoid() }] }
+                                        : t
+                                )
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            updateColumn: (tableId, columnId, updates) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.map((t) =>
+                                    t.id === tableId
+                                        ? {
+                                            ...t,
+                                            columns: t.columns.map((c) => c.id === columnId ? { ...c, ...updates } : c)
+                                        }
+                                        : t
+                                )
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            deleteColumn: (tableId, columnId) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.map((t) =>
+                                    t.id === tableId
+                                        ? { ...t, columns: t.columns.filter((c) => c.id !== columnId) }
+                                        : t
+                                ),
+                                relationships: p.schema.relationships.filter(
+                                    (r) => !(
+                                        (r.sourceTableId === tableId && r.sourceColumnId === columnId) ||
+                                        (r.targetTableId === tableId && r.targetColumnId === columnId)
+                                    )
+                                )
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            addRelationship: (rel) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: { ...p.schema, relationships: [...p.schema.relationships, { ...rel, id: nanoid() }] },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            deleteRelationship: (id) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: { ...p.schema, relationships: p.schema.relationships.filter((r) => r.id !== id) },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            importProject: (project) => {
+                const newProject = {
+                    ...project,
+                    id: nanoid(), // Generate new ID to avoid conflicts
+                    updatedAt: new Date().toISOString()
+                };
+                set((state) => ({
+                    projects: [...state.projects, newProject],
+                    activeProjectId: newProject.id
+                }));
+            },
+
+            importSchema: (schema) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? { ...p, schema, updatedAt: new Date().toISOString() }
+                        : p
+                ),
+            })),
+        }),
+        {
+            name: 'antigravity-storage',
+            onRehydrateStorage: () => (state) => {
+                state?.setHasHydrated(true);
+            },
+        }
+    )
+);
