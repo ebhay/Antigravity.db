@@ -13,14 +13,14 @@ type TableNodeData = Table & {
 function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
     return (
         <div className={cn(
-            "min-w-[220px] rounded-xl border border-border/50 bg-card/95 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.15)] backdrop-blur-md transition-all duration-500",
+            "min-w-[220px] rounded-xl border border-white/10 bg-zinc-950 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all duration-500",
             data.isDimmed && "opacity-30 grayscale-[0.5] blur-[0.5px] scale-[0.98] pointer-events-none"
         )}>
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border/40 bg-secondary/30 px-3 py-2.5 rounded-t-xl">
+            <div className="flex items-center justify-between border-b border-white/5 bg-zinc-900 px-3 py-2.5 rounded-t-xl">
                 <div className="flex items-center gap-2">
-                    <Hash className="h-3.5 w-3.5 text-muted-foreground/50" strokeWidth={2.5} />
-                    <span className="text-[14px] font-bold text-foreground tracking-tight">{data.name}</span>
+                    <Hash className="h-3.5 w-3.5 text-zinc-600" strokeWidth={2.5} />
+                    <span className="text-[14px] font-bold text-white tracking-tight">{data.name}</span>
                 </div>
                 <div className="flex items-center gap-0.5">
                     <button onClick={data.onEdit} className="p-1 text-muted-foreground/40 hover:text-foreground hover:bg-accent rounded-md transition-colors">
@@ -43,7 +43,7 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
                             type="target"
                             position={Position.Left}
                             id={column.id}
-                            className="!w-2.5 !h-2.5 !bg-[#3b82f6] !border-none !left-[-14px] !z-50 rounded-full !transition-all hover:!scale-[1.6] hover:!shadow-[0_0_12px_#3b82f6]"
+                            className="!w-2 !h-2 !bg-zinc-500 !border-none !left-[-14px] !z-50 rounded-full !transition-all hover:!scale-[2] hover:!shadow-[0_0_12px_rgba(115,115,115,0.8)]"
                         />
                         <div className="flex items-center gap-1.5 min-w-0">
                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
@@ -55,7 +55,7 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
                             </div>
                             <span className={cn(
                                 "text-[12.5px] font-medium truncate",
-                                column.isPrimary ? "text-foreground" : "text-foreground/80"
+                                column.isPrimary ? "text-white" : "text-zinc-300"
                             )}>
                                 {column.name}
                             </span>
@@ -73,7 +73,7 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
                             type="source"
                             position={Position.Right}
                             id={column.id}
-                            className="!w-2.5 !h-2.5 !bg-[#10b981] !border-none !right-[-14px] !z-50 rounded-full !transition-all hover:!scale-[1.6] hover:!shadow-[0_0_12px_#10b981]"
+                            className="!w-2 !h-2 !bg-zinc-500 !border-none !right-[-14px] !z-50 rounded-full !transition-all hover:!scale-[2] hover:!shadow-[0_0_12px_rgba(115,115,115,0.8)]"
                         />
                     </div>
                 ))}

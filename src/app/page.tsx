@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import { Database } from "lucide-react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -37,7 +36,7 @@ export default function LandingPage() {
         <div className="mx-auto flex h-[56px] max-w-6xl items-center justify-between px-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white shadow-sm transition-transform group-hover:scale-105">
               <Database className="h-3.5 w-3.5 text-black" strokeWidth={2.5} />
             </div>
             <span className="text-[15px] font-semibold tracking-tight text-white">

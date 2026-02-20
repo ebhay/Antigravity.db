@@ -29,6 +29,7 @@ interface SchemaStore {
     getActiveProject: () => Project | undefined;
     importProject: (project: Project) => void;
     importSchema: (schema: Project['schema']) => void;
+    ensureProject: (id: string, name: string) => void;
     _hasHydrated: boolean;
     setHasHydrated: (state: boolean) => void;
 }
@@ -243,6 +244,25 @@ export const useSchemaStore = create<SchemaStore>()(
                         : p
                 ),
             })),
+
+            ensureProject: (id, name) => set((state) => {
+                // If already exists, just make it active
+                if (state.projects.find(p => p.id === id)) {
+                    return { activeProjectId: id };
+                }
+                // Create a placeholder project with the given ID for guest collab join
+                const placeholder: Project = {
+                    id,
+                    name,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    schema: { tables: [], relationships: [] },
+                };
+                return {
+                    projects: [...state.projects, placeholder],
+                    activeProjectId: id,
+                };
+            }),
         }),
         {
             name: 'antigravity-storage',

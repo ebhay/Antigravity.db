@@ -2,7 +2,7 @@
 
 import { useSchemaStore } from "@/store/useSchemaStore";
 import { Button } from "@/components/ui/Button";
-import { Plus, Database, Trash2, Edit3, Grid, List, Search, Moon, Clock, Share2, FileUp } from "lucide-react";
+import { Plus, Database, Trash2, Grid, List, Search, Moon, Clock, Share2, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,6 +14,7 @@ export default function DashboardPage() {
     const isHydrated = useHydration();
     const { projects, createProject, deleteProject, importProject } = useSchemaStore();
     const [search, setSearch] = useState("");
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const router = useRouter();
 
     const handleCreate = () => {
@@ -21,22 +22,7 @@ export default function DashboardPage() {
         router.push(`/dashboard/${id}`);
     };
 
-    const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            try {
-                const project = JSON.parse(event.target?.result as string);
-                importProject(project);
-            } catch (error) {
-                console.error("Failed to import project:", error);
-                alert("Invalid JSON file format.");
-            }
-        };
-        reader.readAsText(file);
-    };
 
     if (!isHydrated) return (
         <div className="min-h-screen bg-background flex items-center justify-center">
@@ -54,11 +40,13 @@ export default function DashboardPage() {
             <header className="sticky top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
                 <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
                     <div className="flex items-center gap-3">
-                        <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
-                            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground text-background shadow-sm">
-                                <Database className="h-4 w-4" strokeWidth={2.5} />
+                        <Link href="/" className="flex items-center gap-2.5 group">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-foreground text-background shadow-sm transition-transform group-hover:scale-105">
+                                <Database className="h-3.5 w-3.5" strokeWidth={2.5} />
                             </div>
-                            <span className="text-[17px] font-semibold tracking-tight">Antigravity</span>
+                            <span className="text-[15px] font-semibold tracking-tight text-foreground">
+                                Antigravity<span className="text-muted-foreground/50">.db</span>
+                            </span>
                         </Link>
                     </div>
 
@@ -77,18 +65,6 @@ export default function DashboardPage() {
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
                             <Moon className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
-                        <div className="relative">
-                            <input
-                                type="file"
-                                accept=".json"
-                                className="absolute inset-0 opacity-0 cursor-pointer"
-                                onChange={handleImport}
-                            />
-                            <Button variant="outline" size="sm" className="h-8 px-4 rounded-lg border-border/40 hover:bg-secondary/50 font-medium">
-                                <FileUp className="mr-2 h-3.5 w-3.5" strokeWidth={2} />
-                                Import
-                            </Button>
-                        </div>
                         <Button onClick={handleCreate} size="sm" className="h-8 px-4 rounded-lg shadow-sm">
                             New <Plus className="ml-1.5 h-3.5 w-3.5" strokeWidth={2.5} />
                         </Button>
@@ -105,10 +81,20 @@ export default function DashboardPage() {
 
                     <div className="flex items-center gap-2">
                         <div className="flex items-center rounded-lg border border-border/40 bg-secondary/30 p-0.5">
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 bg-background shadow-sm border border-border/40 text-foreground">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setViewMode('grid')}
+                                className={`h-7 w-7 p-0 transition-all ${viewMode === 'grid' ? "bg-background shadow-sm border border-border/40 text-foreground" : "text-muted-foreground/40 hover:text-foreground"}`}
+                            >
                                 <Grid className="h-3.5 w-3.5" strokeWidth={2} />
                             </Button>
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground/40 hover:text-foreground">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setViewMode('list')}
+                                className={`h-7 w-7 p-0 transition-all ${viewMode === 'list' ? "bg-background shadow-sm border border-border/40 text-foreground" : "text-muted-foreground/40 hover:text-foreground"}`}
+                            >
                                 <List className="h-3.5 w-3.5" strokeWidth={2} />
                             </Button>
                         </div>
@@ -129,7 +115,7 @@ export default function DashboardPage() {
                         </Button>
                     </motion.div>
                 ) : (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className={viewMode === 'grid' ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-2"}>
                         {filteredProjects.map((project, idx) => (
                             <motion.div
                                 key={project.id}
@@ -137,14 +123,25 @@ export default function DashboardPage() {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: idx * 0.05 }}
                             >
-                                <ProjectCard
-                                    project={project}
-                                    onDelete={() => {
-                                        if (window.confirm("Delete this schema? This action cannot be undone.")) {
-                                            deleteProject(project.id);
-                                        }
-                                    }}
-                                />
+                                {viewMode === 'grid' ? (
+                                    <ProjectCard
+                                        project={project}
+                                        onDelete={() => {
+                                            if (window.confirm("Delete this schema? This action cannot be undone.")) {
+                                                deleteProject(project.id);
+                                            }
+                                        }}
+                                    />
+                                ) : (
+                                    <ProjectListItem
+                                        project={project}
+                                        onDelete={() => {
+                                            if (window.confirm("Delete this schema? This action cannot be undone.")) {
+                                                deleteProject(project.id);
+                                            }
+                                        }}
+                                    />
+                                )}
                             </motion.div>
                         ))}
                     </div>
@@ -155,42 +152,153 @@ export default function DashboardPage() {
 }
 
 function ProjectCard({ project, onDelete }: { project: Project, onDelete: () => void }) {
+    const tableCount = project.schema.tables.length;
+    const relCount = project.schema.relationships.length;
+
     return (
-        <div className="group relative flex flex-col justify-between rounded-xl border border-border/40 bg-card/40 p-4 transition-all duration-200 hover:bg-card hover:border-border/80 hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.1)] hover:scale-[1.01]">
-            <div className="flex items-start justify-between mb-8">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary/50 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors shadow-inner">
-                    <Database className="h-4 w-4" strokeWidth={1.5} />
+        <div className="group relative flex flex-col justify-between rounded-2xl border border-border/40 bg-card/20 p-5 transition-all duration-500 hover:bg-card/40 hover:border-primary/20 hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.4)] hover:scale-[1.01] overflow-hidden">
+            {/* Background Glow */}
+            <div className="absolute -right-8 -top-8 h-32 w-32 bg-primary/10 blur-[64px] group-hover:bg-primary/20 transition-all duration-700" />
+
+            {/* Animated Gradient Border (visible on hover) */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
+                <div className="absolute inset-[-1px] rounded-[17px] bg-gradient-to-br from-primary/20 via-transparent to-primary/10" />
+            </div>
+
+            <div className="flex items-start justify-between mb-8 relative z-20 pointer-events-none">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/80 text-primary border border-border/40 shadow-sm group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500">
+                    <Database className="h-5 w-5" strokeWidth={2.5} />
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-secondary">
-                        <Share2 className="h-3.5 w-3.5 text-muted-foreground/60" strokeWidth={2} />
-                    </Button>
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-2 group-hover:translate-y-0 pointer-events-auto">
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 rounded-md hover:bg-destructive/10 hover:text-destructive"
+                        className="h-8 w-8 rounded-lg hover:bg-background/80 hover:text-foreground backdrop-blur-md"
+                    >
+                        <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </Button>
+                    <div className="w-[1px] h-4 bg-border/40 mx-0.5" />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive backdrop-blur-md"
                         onClick={(e) => {
+                            e.stopPropagation();
                             e.preventDefault();
                             onDelete();
                         }}
                     >
-                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground/40" strokeWidth={2} />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
                     </Button>
                 </div>
             </div>
 
-            <Link href={`/dashboard/${project.id}`} className="absolute inset-x-0 bottom-0 h-32 z-0" />
+            <Link href={`/dashboard/${project.id}`} className="absolute inset-0 z-10" />
 
-            <div className="relative z-10">
-                <h3 className="text-[15px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">{project.name}</h3>
-                <div className="flex flex-col gap-1.5 mt-3">
-                    <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/60">
-                        <Clock className="h-3 w-3" strokeWidth={2} />
-                        <span>Modified {new Date(project.updatedAt).toLocaleDateString()}</span>
+            <div className="relative z-0">
+                <div className="flex flex-col gap-0.5">
+                    <h3 className="text-[17px] font-bold tracking-tight text-foreground/90 transition-all duration-300 group-hover:text-foreground">
+                        {project.name}
+                    </h3>
+                    <p className="text-[11px] font-medium text-muted-foreground/40 uppercase tracking-widest group-hover:text-muted-foreground/60 transition-colors">
+                        Visual Schema
+                    </p>
+                </div>
+
+                {/* Stats Grid */}
+                <div className="grid grid-cols-2 gap-2 mt-6 py-4 border-t border-border/10">
+                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-secondary/30 border border-transparent group-hover:border-border/20 transition-all">
+                        <Grid className="h-3.5 w-3.5 text-primary/60" strokeWidth={2.5} />
+                        <div className="flex flex-col">
+                            <span className="text-[13px] font-bold text-foreground/80 leading-tight">{tableCount}</span>
+                            <span className="text-[9px] font-bold text-muted-foreground/30 uppercase tracking-tighter">Tables</span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/30">
-                        <Edit3 className="h-3 w-3" strokeWidth={2} />
-                        <span>Created {new Date(project.createdAt).toLocaleDateString()}</span>
+                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-secondary/30 border border-transparent group-hover:border-border/20 transition-all">
+                        <Share2 className="h-3.5 w-3.5 text-primary/60 rotate-90" strokeWidth={2.5} />
+                        <div className="flex flex-col">
+                            <span className="text-[13px] font-bold text-foreground/80 leading-tight">{relCount}</span>
+                            <span className="text-[9px] font-bold text-muted-foreground/30 uppercase tracking-tighter">Relations</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex items-center justify-between mt-4">
+                    <div className="flex -space-x-2">
+                        {[1, 2].map((i) => (
+                            <div key={i} className="h-6 w-6 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[9px] font-bold text-muted-foreground/60 shadow-sm backdrop-blur-sm">
+                                {i === 1 ? "A" : "+"}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex items-center gap-4 transition-all duration-500 translate-x-4 group-hover:translate-x-0">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/30">
+                            <Clock className="h-3 w-3" strokeWidth={3} />
+                            <span>{new Date(project.updatedAt).toLocaleDateString()}</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[11px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-all duration-300">
+                            <span>Open</span>
+                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={3} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function ProjectListItem({ project, onDelete }: { project: Project, onDelete: () => void }) {
+    return (
+        <div className="group relative flex items-center justify-between rounded-xl border border-border/40 bg-card/20 p-3 transition-all duration-300 hover:bg-card/40 hover:border-primary/20 hover:scale-[1.005]">
+
+
+            <div className="flex items-center gap-4 relative z-0">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary/80 text-primary border border-border/40 shadow-sm transition-all group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Database className="h-4 w-4" strokeWidth={2.5} />
+                </div>
+                <div className="flex flex-col">
+                    <h3 className="text-[14px] font-bold tracking-tight text-foreground/90 group-hover:text-foreground">
+                        {project.name}
+                    </h3>
+                    <div className="flex items-center gap-3 mt-0.5">
+                        <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider">{project.schema.tables.length} Tables</span>
+                        <div className="w-1 h-1 rounded-full bg-border/40" />
+                        <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider">{project.schema.relationships.length} Rels</span>
+                    </div>
+                </div>
+            </div>
+
+            <Link href={`/dashboard/${project.id}`} className="absolute inset-0 z-10" />
+
+            <div className="flex items-center gap-6 relative z-20 pointer-events-none">
+                <span className="hidden sm:block text-[11px] font-bold text-muted-foreground/30 uppercase tracking-widest">
+                    Last updated {new Date(project.updatedAt).toLocaleDateString()}
+                </span>
+
+                <div className="flex items-center gap-1 pr-1 pointer-events-auto">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 rounded-lg hover:bg-background/80 text-muted-foreground/40 hover:text-foreground"
+                    >
+                        <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 transition-all text-muted-foreground/40"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            onDelete();
+                        }}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </Button>
+                    <div className="w-[1px] h-4 bg-border/40 mx-2" />
+                    <div className="flex items-center gap-1 text-[11px] font-bold text-primary group-hover:translate-x-1 transition-transform">
+                        <span>Open</span>
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={3} />
                     </div>
                 </div>
             </div>

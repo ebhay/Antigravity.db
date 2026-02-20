@@ -59,20 +59,38 @@ export function generateDrizzle(project: Project): string {
             const incoming = relsByTarget.get(table.id) ?? [];
             if (outgoing.length === 0 && incoming.length === 0) continue;
 
-            code += `export const ${table.name}Relations = relations(${table.name}, ({ one, many }) => ({\n`;
+            const safeTableName = table.name.replace(/[^a-zA-Z0-9_]/g, '_');
+            code += `export const ${safeTableName}Relations = relations(${safeTableName}, ({ one, many }) => ({\n`;
 
             // Outgoing (many-to-one / has FK)
             outgoing.forEach(rel => {
                 const tgtTable = tables.find(t => t.id === rel.targetTableId);
-                if (!tgtTable) return;
-                code += `  ${tgtTable.name}: one(${tgtTable.name}),\n`;
+                const srcCol = table.columns.find(c => c.id === rel.sourceColumnId);
+                if (!tgtTable || !srcCol) return;
+
+                const safeTgtName = tgtTable.name.replace(/[^a-zA-Z0-9_]/g, '_');
+                // Use column name to ensure uniqueness (e.g. author: one(users), editor: one(users))
+                // Remove '_id' or 'Id' suffix for cleaner property names if present
+                const propName = srcCol.name.replace(/(_id|Id)$/, '');
+
+                code += `  ${propName}: one(${safeTgtName}, {\n    fields: [${safeTableName}.${srcCol.name}],\n    references: [${safeTgtName}.id],\n  }),\n`;
             });
 
             // Incoming (one-to-many)
             incoming.forEach(rel => {
                 const srcTable = tables.find(t => t.id === rel.sourceTableId);
-                if (!srcTable) return;
-                code += `  ${srcTable.name}s: many(${srcTable.name}),\n`;
+                const srcCol = srcTable?.columns.find(c => c.id === rel.sourceColumnId);
+                if (!srcTable || !srcCol) return;
+
+                const safeSrcName = srcTable.name.replace(/[^a-zA-Z0-9_]/g, '_');
+                // For incoming relations, we need a unique name too if multiple exist via different FKs
+                // e.g. 'posts_authored', 'posts_edited'
+                const propName = `${srcTable.name}s_via_${srcCol.name.replace(/(_id|Id)$/, '')}`;
+                // Fallback to simple plural if it looks safe (simple case)
+                // But generally explicit naming is safer for auto-gen code.
+                // Let's use simple plural if typically only one relation exists, otherwise append suffix.
+                // For now, let's just use a descriptive name to be safe:
+                code += `  ${safeSrcName}s_${srcCol.name}: many(${safeSrcName}),\n`;
             });
 
             code += `}));\n\n`;

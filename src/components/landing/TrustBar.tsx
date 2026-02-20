@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Image from "next/image";
 
 const brands = [
     { name: "PostgreSQL", icon: "https://cdn.simpleicons.org/postgresql" },
@@ -11,7 +12,6 @@ const brands = [
     { name: "Vercel", icon: "https://cdn.simpleicons.org/vercel" },
     { name: "Railway", icon: "https://cdn.simpleicons.org/railway" },
     { name: "Prisma", icon: "https://cdn.simpleicons.org/prisma" },
-    { name: "Neon", icon: "https://cdn.simpleicons.org/neon" },
     { name: "Turso", icon: "https://cdn.simpleicons.org/turso" },
     { name: "Drizzle", icon: "https://cdn.simpleicons.org/drizzle" },
 ];
@@ -19,18 +19,14 @@ const brands = [
 function BrandLogo({ name, icon }: { name: string; icon: string }) {
     return (
         <div className="flex items-center gap-2.5 group cursor-default shrink-0">
-            {/* Logo image — white-filtered for uniform monochrome look */}
-            <img
+            <Image
                 src={icon}
                 alt={name}
                 width={20}
                 height={20}
+                unoptimized
                 className="h-5 w-5 opacity-40 group-hover:opacity-70 transition-opacity duration-300"
                 style={{ filter: "brightness(0) invert(1)" }}
-                onError={(e) => {
-                    // fallback: hide img if CDN fails, show initials only
-                    (e.target as HTMLImageElement).style.display = "none";
-                }}
             />
             <span className="text-[13px] font-semibold text-zinc-600 group-hover:text-zinc-400 transition-colors duration-300 tracking-tight whitespace-nowrap">
                 {name}

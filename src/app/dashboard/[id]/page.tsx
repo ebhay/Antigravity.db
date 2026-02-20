@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import {
     ReactFlow,
     Background,
@@ -30,7 +31,6 @@ import {
     Code,
     FileJson,
     Grid,
-    Terminal,
     Box,
     ChevronRight,
     Download,
@@ -41,10 +41,10 @@ import {
     DatabaseZap,
     Puzzle,
     Braces,
-    FileCode,
     Cpu,
     Zap,
-    FileInput
+    FileInput,
+    Users
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -58,7 +58,12 @@ import { generateMongoDB, generateRedis } from "@/lib/generators/nosql";
 import { generateDrizzle, generateConvex } from "@/lib/generators/orm";
 import { generateTypeScriptTypes } from "@/lib/generators/types";
 import { useHydration } from "@/hooks/useHydration";
+import { useCollaboration } from "@/hooks/useCollaboration";
+import { PresenceAvatars } from "@/components/ui/PresenceAvatars";
+import { ShareModal } from "@/components/panels/ShareModal";
+import { RemoteCursors } from "@/components/ui/RemoteCursors";
 import { Table as TableType } from "@/types/schema";
+import { toJpeg } from "html-to-image";
 
 const nodeTypes: NodeTypes = {
     table: TableNode,
@@ -69,7 +74,7 @@ function Editor() {
     const params = useParams();
     const id = params?.id as string;
     const router = useRouter();
-    const { projects, setActiveProject, updateTable, addTable, deleteTable, updateProjectName, addRelationship, importSchema } = useSchemaStore();
+    const { projects, setActiveProject, updateTable, addTable, deleteTable, updateProjectName, addRelationship, importSchema, ensureProject } = useSchemaStore();
 
     const project = useMemo(() => projects.find((p) => p.id === id), [projects, id]);
 
@@ -78,8 +83,54 @@ function Editor() {
 
     const [isTableModalOpen, setIsTableModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [editingTable, setEditingTable] = useState<TableType | null>(null);
     const [viewMode, setViewMode] = useState<'schema' | 'relations'>('schema');
+    const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
+    const [isImportDropdownOpen, setIsImportDropdownOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Collaboration state
+    const [collabConfig, setCollabConfig] = useState<{ roomId: string; password: string } | null>(null);
+    const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
+    const [myName, setMyName] = useState<string>("");
+
+    // Guest pending: hash detected but user hasn't entered their name yet
+    const [guestPending, setGuestPending] = useState<{ password: string } | null>(() => {
+        if (typeof window !== "undefined") {
+            const hash = window.location.hash;
+            const match = hash.match(/^#k=(.+)$/);
+            if (match) return { password: match[1] };
+        }
+        return null;
+    });
+    const [guestName, setGuestName] = useState(() => {
+        if (typeof window !== "undefined") {
+            return localStorage.getItem('ag-collab-name') || "";
+        }
+        return "";
+    });
+    const [guestNameErr, setGuestNameErr] = useState("");
+
+    // Detect #k= hash handled in initial state
+    const didDetectRef = useRef(false);
+    useEffect(() => {
+        if (!isHydrated || typeof window === 'undefined') return;
+        // Optimization: mark detected as handled if already set
+        if (guestPending) didDetectRef.current = true;
+    }, [isHydrated, guestPending]);
+
+    const handleGuestJoin = useCallback(() => {
+        const name = guestName.trim();
+        if (!name) { setGuestNameErr('Please enter your name to join.'); return; }
+        if (!guestPending) return;
+        setGuestNameErr("");
+        localStorage.setItem('ag-collab-name', name);
+        ensureProject(id, `Shared — ${id.slice(0, 6)}`);
+        setMyName(name);
+        setCollabConfig({ roomId: id, password: guestPending.password });
+        setGuestPending(null);
+    }, [guestName, guestPending, id, ensureProject]);
 
     const [exportModal, setExportModal] = useState<{ isOpen: boolean; title: string; code: string; language: string }>({
         isOpen: false,
@@ -98,6 +149,45 @@ function Editor() {
     const toggleSection = (id: string) => {
         setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
     };
+
+    // ── Collaboration ────────────────────────────────────────────────────────
+    const { peers, connected, status, statusMsg, isActive: isCollabActive, myColor: collabColor, pushUpdate, updateCursor } = useCollaboration({
+        roomId: collabConfig?.roomId ?? null,
+        password: collabConfig?.password ?? null,
+        userName: myName,
+        onRemoteUpdate: (tables, relationships) => {
+            importSchema({ tables, relationships });
+        },
+    });
+
+    // ── Cursor Tracking ──────────────────────────────────────────────────────
+    const lastCursorPush = useRef<number>(0);
+    const handlePointerMove = useCallback((e: React.PointerEvent) => {
+        if (!isCollabActive) return;
+        const now = Date.now();
+        if (now - lastCursorPush.current < 40) return; // ~25Hz for smoothness vs bandwidth
+        lastCursorPush.current = now;
+
+        const bounds = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - bounds.left;
+        const y = e.clientY - bounds.top;
+        updateCursor(x, y);
+    }, [isCollabActive, updateCursor]);
+
+    const handlePointerLeave = useCallback(() => {
+        if (!isCollabActive) return;
+        updateCursor(null, null);
+    }, [isCollabActive, updateCursor]);
+
+    // Sync collabColor handled by using collabColor directly
+    const displayColor = collabColor || "#3b82f6";
+
+    // Push local schema changes to Y.js peers
+    const schema = project?.schema;
+    useEffect(() => {
+        if (!isCollabActive || !schema) return;
+        pushUpdate(schema.tables, schema.relationships);
+    }, [schema, isCollabActive, pushUpdate]);
 
     // Sync ReactFlow state with Store
     useEffect(() => {
@@ -140,11 +230,13 @@ function Editor() {
                 style: {
                     stroke: viewMode === 'relations' ? "var(--primary)" : "hsl(var(--muted-foreground) / 0.3)",
                     strokeWidth: viewMode === 'relations' ? 2 : 1.5,
+                    strokeDasharray: '4 4', // gray hashand arrows (likely dashed)
                     transition: 'all 0.3s ease'
                 },
                 markerEnd: {
-                    type: MarkerType.ArrowClosed,
+                    type: MarkerType.Arrow,
                     color: viewMode === 'relations' ? "var(--primary)" : "hsl(var(--muted-foreground) / 0.5)",
+                    strokeWidth: 2,
                 },
             }));
             setEdges(newEdges);
@@ -167,6 +259,16 @@ function Editor() {
         updateTable(node.id, { position: node.position });
     }, [updateTable]);
 
+    const lastNodePush = useRef<Record<string, number>>({});
+    const onNodeDrag = useCallback((_event: React.MouseEvent | React.TouchEvent, node: Node) => {
+        if (!isCollabActive) return;
+        const now = Date.now();
+        const last = lastNodePush.current[node.id] || 0;
+        if (now - last < 50) return; // ~20Hz update during drag for sweetness
+        lastNodePush.current[node.id] = now;
+        updateTable(node.id, { position: node.position });
+    }, [isCollabActive, updateTable]);
+
     const handleSaveTable = (tableData: TableType) => {
         if (editingTable) {
             updateTable(editingTable.id, tableData);
@@ -174,6 +276,41 @@ function Editor() {
             addTable(tableData);
         }
     };
+
+    // ── Key Bindings ──────────────────────────────────────────────────────────
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                e.preventDefault();
+                setEditingTable(null);
+                setIsTableModalOpen(true);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
+    // ── Export JPEG ───────────────────────────────────────────────────────────
+    const reactFlowWrapper = useRef<HTMLDivElement>(null);
+    const downloadJpeg = useCallback(() => {
+        if (reactFlowWrapper.current === null) return;
+
+        toJpeg(reactFlowWrapper.current, {
+            backgroundColor: '#ffffff',
+            cacheBust: true,
+            quality: 0.95,
+        })
+            .then((dataUrl) => {
+                const link = document.createElement('a');
+                link.download = `${project?.name.toLowerCase().replace(/\s+/g, '-')}-canvas.jpg`;
+                link.href = dataUrl;
+                link.click();
+            })
+            .catch((err) => {
+                console.error('Could not export canvas', err);
+            });
+    }, [project]);
 
 
 
@@ -234,12 +371,83 @@ function Editor() {
         setExportModal({ isOpen: true, title, code, language: lang });
     };
 
-    if (!isHydrated || !project) {
+    if (!isHydrated) {
         return (
             <div className="flex h-screen items-center justify-center bg-background">
                 <div className="text-center">
                     <Database className="mx-auto h-8 w-8 text-muted-foreground/10 animate-pulse" />
-                    <p className="mt-4 text-[13px] text-muted-foreground/40">{!isHydrated ? "Loading components..." : "Schema not found"}</p>
+                    <p className="mt-4 text-[13px] text-muted-foreground/40">Loading…</p>
+                </div>
+            </div>
+        );
+    }
+
+    // ── Guest Join overlay ────────────────────────────────────────────────────
+    if (guestPending) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-zinc-950 p-4">
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    className="w-full max-w-sm"
+                >
+                    {/* Brand */}
+                    <div className="flex items-center gap-2.5 mb-8">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white shadow-sm">
+                            <Database className="h-3.5 w-3.5 text-black" strokeWidth={2.5} />
+                        </div>
+                        <span className="text-[15px] font-semibold tracking-tight text-white">
+                            Antigravity<span className="text-zinc-500">.db</span>
+                        </span>
+                    </div>
+
+                    {/* Card */}
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+                        <h1 className="text-[20px] font-semibold text-white mb-1.5">Join collaboration</h1>
+                        <p className="text-[13px] text-zinc-500 mb-6">
+                            You&apos;ve been invited to edit a database schema in real-time. Enter your name so teammates can identify you.
+                        </p>
+
+                        <label className="block text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-600 mb-2">
+                            Your display name
+                        </label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Abhay"
+                            value={guestName}
+                            onChange={(e) => { setGuestName(e.target.value); setGuestNameErr(''); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleGuestJoin(); }}
+                            maxLength={32}
+                            autoFocus
+                            className="w-full px-4 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-600 text-[14px] outline-none focus:border-zinc-500 transition-colors mb-1.5"
+                        />
+                        {guestNameErr && <p className="text-[12px] text-red-500 mb-3">{guestNameErr}</p>}
+                        <p className="text-[11px] text-zinc-700 mb-5">Shown to all collaborators in this session.</p>
+
+                        <button
+                            onClick={handleGuestJoin}
+                            disabled={!guestName.trim()}
+                            className="w-full h-10 rounded-xl bg-white text-[14px] font-semibold text-black hover:bg-zinc-100 transition-colors disabled:opacity-40"
+                        >
+                            Join Session →
+                        </button>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-700 text-center mt-4">
+                        Powered by Y.js · E2E encrypted · No account needed
+                    </p>
+                </motion.div>
+            </div>
+        );
+    }
+
+    if (!project) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-background">
+                <div className="text-center">
+                    <Database className="mx-auto h-8 w-8 text-muted-foreground/10" />
+                    <p className="mt-4 text-[13px] text-muted-foreground/40">Schema not found</p>
                 </div>
             </div>
         );
@@ -248,41 +456,209 @@ function Editor() {
     return (
         <div className="flex h-screen flex-col bg-background text-foreground selection:bg-primary/5">
             {/* Top Bar */}
-            <header className="flex h-14 items-center justify-between border-b border-border/40 bg-background/60 backdrop-blur-xl px-4 z-10">
-                <div className="flex items-center gap-3">
-                    <Link href="/dashboard" className="text-muted-foreground/40 hover:text-foreground transition-all hover:bg-secondary p-1.5 rounded-lg active:scale-95">
-                        <ChevronLeft className="h-5 w-5" />
-                    </Link>
-                    <div className="h-3 w-[1px] bg-border/40 mx-1" />
-                    <div className="flex items-center gap-2.5">
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-foreground text-background">
+            <header className="flex h-14 items-center justify-between border-b border-border/40 bg-background/60 backdrop-blur-xl px-4 z-50">
+                <div className="flex items-center gap-4 z-20">
+                    <Link href="/dashboard" className="flex items-center gap-2.5 group">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-foreground text-background shadow-sm transition-transform group-hover:scale-105 active:scale-95">
                             <Database className="h-3.5 w-3.5" strokeWidth={2.5} />
                         </div>
-                        <input
-                            className="bg-transparent border-none outline-none font-semibold text-[15px] focus:ring-0 w-auto min-w-[100px] hover:bg-secondary/50 px-2 py-0.5 rounded transition-colors"
-                            value={project.name}
-                            onChange={(e) => updateProjectName(project.id, e.target.value)}
-                        />
-                    </div>
+                        <span className="text-[15px] font-bold tracking-tight text-foreground hidden sm:block">
+                            Antigravity<span className="text-muted-foreground/50 font-medium">.db</span>
+                        </span>
+                    </Link>
+
+                    <div className="h-4 w-[1px] bg-border/40 mx-1 hidden sm:block" />
+
+                    <Link href="/dashboard" className="text-muted-foreground/30 hover:text-foreground transition-all hover:bg-secondary p-1.5 rounded-lg active:scale-95" title="Back to Dashboard">
+                        <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+                    </Link>
                 </div>
-                <div className="flex items-center gap-2">
-                    <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/50 border border-border/40">
-                        <RefreshCw className="h-3 w-3 text-emerald-500/60 animate-[spin_3s_linear_infinite]" strokeWidth={2.5} />
-                        <span className="text-[11px] font-medium text-muted-foreground/60">Auto-saved</span>
+
+                {/* Centered Project Name */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-0.5 z-10">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/30 leading-none">Project</span>
+                    <input
+                        className="bg-transparent border-none outline-none font-bold text-[14px] text-center text-foreground/90 focus:text-foreground focus:ring-0 w-auto min-w-[200px] hover:bg-secondary/50 px-2 py-0.5 rounded-md transition-all placeholder:text-muted-foreground/30 cursor-text"
+                        value={project.name}
+                        placeholder="Untitled Database"
+                        onChange={(e) => updateProjectName(project.id, e.target.value)}
+                    />
+                </div>
+                <div className="flex items-center gap-3">
+                    {/* Status Info */}
+                    <div className="hidden lg:flex items-center gap-4 mr-2">
+                        <div className="flex items-center gap-1.5">
+                            <RefreshCw className="h-3 w-3 text-emerald-500/40 animate-[spin_4s_linear_infinite]" strokeWidth={3} />
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">Synced</span>
+                        </div>
                     </div>
-                    <div className="h-4 w-[1px] bg-border/40 mx-2" />
-                    <Button
-                        variant="outline"
-                        onClick={() => setIsImportModalOpen(true)}
-                        size="sm"
-                        className="h-8 px-3 rounded-lg border-border/40 text-muted-foreground/70 hover:text-foreground gap-1.5"
-                    >
-                        <FileInput className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        Import DB
-                    </Button>
-                    <Button onClick={() => { setEditingTable(null); setIsTableModalOpen(true); }} size="sm" className="h-8 px-4 rounded-lg shadow-sm">
-                        Create <Plus className="ml-1.5 h-3.5 w-3.5" strokeWidth={2.5} />
-                    </Button>
+
+                    <div className="h-4 w-[1px] bg-border/40 mx-1 hidden sm:block" />
+
+                    {/* Collaboration Presence */}
+                    {isCollabActive && (
+                        <div className="px-1">
+                            <PresenceAvatars peers={peers} myName={myName} myColor={displayColor} />
+                        </div>
+                    )}
+
+                    {/* Actions Group */}
+                    <div className="flex items-center gap-1.5 bg-secondary/30 p-1 rounded-xl border border-border/40">
+                        <Button
+                            variant="ghost"
+                            onClick={() => setIsShareModalOpen(true)}
+                            size="sm"
+                            className={`h-7 px-3 rounded-lg gap-1.5 text-[11px] font-bold uppercase tracking-wider transition-all ${isCollabActive
+                                ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                : 'text-muted-foreground/60 hover:text-foreground hover:bg-background/80'
+                                }`}
+                        >
+                            <Users className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            <span className="hidden md:inline">{isCollabActive ? `${peers.length + 1} sharing` : 'Share'}</span>
+                        </Button>
+
+                        <div className="w-[1px] h-3 bg-border/40 mx-0.5" />
+
+                        <div className="relative">
+                            <Button
+                                variant="ghost"
+                                onClick={() => setIsExportDropdownOpen(!isExportDropdownOpen)}
+                                size="sm"
+                                className={cn(
+                                    "h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all gap-1.5",
+                                    isExportDropdownOpen ? "text-foreground bg-background/80" : "text-muted-foreground/60 hover:text-foreground hover:bg-background/80"
+                                )}
+                            >
+                                <Download className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                <span className="hidden md:inline">Export</span>
+                                <ChevronRight className={cn("h-3 w-3 transition-transform duration-200", isExportDropdownOpen ? "rotate-90" : "rotate-0")} strokeWidth={2.5} />
+                            </Button>
+
+                            {isExportDropdownOpen && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setIsExportDropdownOpen(false)} />
+                                    <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border/40 bg-background/80 backdrop-blur-xl shadow-xl p-1 z-50 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-200">
+                                        <button
+                                            onClick={() => {
+                                                downloadJpeg();
+                                                setIsExportDropdownOpen(false);
+                                            }}
+                                            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-secondary/50 transition-colors text-left group"
+                                        >
+                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                                <Download className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                            </div>
+                                            <div>
+                                                <div className="text-[12px] font-semibold text-foreground">Canvas Image</div>
+                                                <div className="text-[10px] text-muted-foreground/50">Save as high-res JPEG</div>
+                                            </div>
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                setExportModal({
+                                                    isOpen: true,
+                                                    title: "JSON Export",
+                                                    code: JSON.stringify(project, null, 2),
+                                                    language: "json"
+                                                });
+                                                setIsExportDropdownOpen(false);
+                                            }}
+                                            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-secondary/50 transition-colors text-left group"
+                                        >
+                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                                <FileJson className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                            </div>
+                                            <div>
+                                                <div className="text-[12px] font-semibold text-foreground">Project JSON</div>
+                                                <div className="text-[10px] text-muted-foreground/50">Full backup file</div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <div className="relative">
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                className="hidden"
+                                accept=".json"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    const reader = new FileReader();
+                                    reader.onload = (event) => {
+                                        try {
+                                            const data = JSON.parse(event.target?.result as string);
+                                            const schema = data.schema || data;
+                                            if (schema.tables && schema.relationships) {
+                                                importSchema(schema);
+                                            } else {
+                                                alert("Invalid schema format.");
+                                            }
+                                        } catch {
+                                            alert("Invalid JSON file.");
+                                        }
+                                    };
+                                    reader.readAsText(file);
+                                    // Reset input so same file can be selected again
+                                    e.target.value = '';
+                                }}
+                            />
+                            <Button
+                                variant="ghost"
+                                onClick={() => setIsImportDropdownOpen(!isImportDropdownOpen)}
+                                size="sm"
+                                className={cn(
+                                    "h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all gap-1.5",
+                                    isImportDropdownOpen ? "text-foreground bg-background/80" : "text-muted-foreground/60 hover:text-foreground hover:bg-background/80"
+                                )}
+                            >
+                                <FileInput className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                <span className="hidden md:inline">Import</span>
+                                <ChevronRight className={cn("h-3 w-3 transition-transform duration-200", isImportDropdownOpen ? "rotate-90" : "rotate-0")} strokeWidth={2.5} />
+                            </Button>
+
+                            {isImportDropdownOpen && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setIsImportDropdownOpen(false)} />
+                                    <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border/40 bg-background/80 backdrop-blur-xl shadow-xl p-1 z-50 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-200">
+                                        <button
+                                            onClick={() => {
+                                                fileInputRef.current?.click();
+                                                setIsImportDropdownOpen(false);
+                                            }}
+                                            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-secondary/50 transition-colors text-left group"
+                                        >
+                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                                <FileJson className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                            </div>
+                                            <div>
+                                                <div className="text-[12px] font-semibold text-foreground">Import JSON</div>
+                                                <div className="text-[10px] text-muted-foreground/50">Restore from backup</div>
+                                            </div>
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                setIsImportModalOpen(true);
+                                                setIsImportDropdownOpen(false);
+                                            }}
+                                            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-secondary/50 transition-colors text-left group"
+                                        >
+                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                                <Database className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                            </div>
+                                            <div>
+                                                <div className="text-[12px] font-semibold text-foreground">Existing DB</div>
+                                                <div className="text-[10px] text-muted-foreground/50">SQL/Prisma Schema</div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -293,6 +669,15 @@ function Editor() {
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/40">Entities ({project.schema.tables.length})</h3>
                         </div>
+
+                        <Button
+                            onClick={() => { setEditingTable(null); setIsTableModalOpen(true); }}
+                            className="w-full h-9 mb-4 rounded-lg bg-foreground text-background hover:bg-foreground/90 font-semibold text-[13px] shadow-sm transition-all active:scale-[0.98]"
+                        >
+                            <Plus className="h-4 w-4 mr-1.5" strokeWidth={2.5} />
+                            New Entity
+                        </Button>
+
                         <div className="space-y-0.5 -mx-2">
                             {project.schema.tables.map(table => (
                                 <button
@@ -322,13 +707,19 @@ function Editor() {
                 </aside>
 
                 {/* Canvas */}
-                <main className="relative flex-1 bg-background overflow-hidden">
+                <main
+                    ref={reactFlowWrapper}
+                    className="relative flex-1 bg-background overflow-hidden"
+                    onPointerMove={handlePointerMove}
+                    onPointerLeave={handlePointerLeave}
+                >
                     <ReactFlow
                         nodes={nodes}
                         edges={edges}
                         onNodesChange={onNodesChange}
                         onEdgesChange={onEdgesChange}
                         onConnect={onConnect}
+                        onNodeDrag={onNodeDrag}
                         onNodeDragStop={onNodeDragStop}
                         nodeTypes={nodeTypes}
                         fitView
@@ -341,6 +732,9 @@ function Editor() {
                         <Background variant={BackgroundVariant.Dots} gap={20} className="dotted-bg" />
                         <Controls position="bottom-left" showInteractive={false} className="!left-4 !bottom-4" />
                     </ReactFlow>
+
+                    {/* Remote Cursors Overlay */}
+                    {isCollabActive && <RemoteCursors peers={peers} />}
 
                     {/* Canvas Floating Toolbar */}
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 p-1 rounded-xl border border-border/40 bg-background/80 backdrop-blur-xl shadow-[0_12px_24px_-8px_rgba(0,0,0,0.1)] z-20 transition-all hover:border-border hover:shadow-xl">
@@ -395,57 +789,7 @@ function Editor() {
                                 });
                             }}
                         />
-                        <div className="pt-3 grid grid-cols-2 gap-2">
-                            <Button
-                                variant="outline"
-                                className="w-full justify-center gap-2 h-9 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/60 border-border/40 hover:bg-secondary/50 group/btn"
-                                onClick={() => {
-                                    const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
-                                    const url = URL.createObjectURL(blob);
-                                    const a = document.createElement("a");
-                                    a.href = url;
-                                    a.download = `${project?.name.toLowerCase().replace(/\s+/g, '-')}-backup.json`;
-                                    a.click();
-                                    URL.revokeObjectURL(url);
-                                }}
-                            >
-                                <Download className="h-3.5 w-3.5 group-hover/btn:text-primary transition-colors" strokeWidth={2.5} />
-                                Export
-                            </Button>
-                            <div className="relative group/import">
-                                <input
-                                    type="file"
-                                    accept=".json"
-                                    className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (!file) return;
-                                        const reader = new FileReader();
-                                        reader.onload = (event) => {
-                                            try {
-                                                const data = JSON.parse(event.target?.result as string);
-                                                const schema = data.schema || data;
-                                                if (schema.tables && schema.relationships) {
-                                                    importSchema(schema);
-                                                } else {
-                                                    alert("Invalid schema format.");
-                                                }
-                                            } catch (error) {
-                                                alert("Invalid JSON file.");
-                                            }
-                                        };
-                                        reader.readAsText(file);
-                                    }}
-                                />
-                                <Button
-                                    variant="outline"
-                                    className="w-full justify-center gap-2 h-9 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/60 border-border/40 hover:bg-secondary/50 group/btn"
-                                >
-                                    <FileUp className="h-3.5 w-3.5 group-hover/btn:text-primary transition-colors" strokeWidth={2.5} />
-                                    Import
-                                </Button>
-                            </div>
-                        </div>
+
                         <div className="space-y-2 mt-6">
                             {/* SQL Databases */}
                             <div className="bg-secondary/20 rounded-xl overflow-hidden border border-border/20 transition-all duration-300">
@@ -553,6 +897,30 @@ function Editor() {
                 onClose={() => setIsTableModalOpen(false)}
                 onSave={handleSaveTable}
                 initialData={editingTable || undefined}
+            />
+
+            <ShareModal
+                isOpen={isShareModalOpen}
+                onClose={() => setIsShareModalOpen(false)}
+                isCollabActive={isCollabActive}
+                isConnected={connected}
+                status={status}
+                statusMsg={statusMsg}
+                peers={peers}
+                myName={myName}
+                myColor={displayColor}
+                projectId={id}
+                activeShareUrl={activeShareUrl}
+                onStart={(shareUrl, password, userName) => {
+                    setMyName(userName);
+                    setActiveShareUrl(shareUrl);
+                    setCollabConfig({ roomId: id, password });
+                }}
+                onStop={() => {
+                    setCollabConfig(null);
+                    setActiveShareUrl(null);
+                    setMyName("");
+                }}
             />
 
             <ImportSchemaModal

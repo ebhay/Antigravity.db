@@ -1,59 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Layout, Zap, Lock, Globe, MousePointer, Code2 } from "lucide-react";
-
-const features = [
-    {
-        icon: Layout,
-        label: "Visual Designer",
-        title: "Infinite canvas for your data model.",
-        description:
-            "Drag, drop, and connect entities on an infinite canvas. Build even the most complex multi-tier schemas without losing clarity.",
-        highlight: true,
-        tag: "Core",
-        tagColor: "text-blue-400 bg-blue-500/10 border-blue-500/20",
-        iconColor: "text-blue-400",
-        size: "large",
-    },
-    {
-        icon: Zap,
-        label: "Real-time Codegen",
-        title: "Code appears as you design.",
-        description:
-            "Every relationship and entity you create instantly becomes production-ready SQL, Prisma schema, or TypeScript types — no manual writing.",
-        highlight: false,
-        tag: "Zero latency",
-        tagColor: "text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
-        iconColor: "text-yellow-400",
-        size: "medium",
-        code: true,
-    },
-    {
-        icon: Lock,
-        label: "Privacy First",
-        title: "Your schema stays on your machine.",
-        description:
-            "Everything runs locally in your browser. No accounts, no servers, no telemetry. Your data architecture belongs to you.",
-        highlight: false,
-        tag: "Local-first",
-        tagColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-        iconColor: "text-emerald-400",
-        size: "small",
-    },
-    {
-        icon: Globe,
-        label: "Cloud Sync",
-        title: "Share schemas with your team.",
-        description:
-            "Optional end-to-end encrypted sync for teams. Collaborate on the same schema in real time.",
-        highlight: false,
-        tag: "Coming soon",
-        tagColor: "text-purple-400 bg-purple-500/10 border-purple-500/20",
-        iconColor: "text-purple-400",
-        size: "small",
-    },
-];
+import { Layout, Zap, Lock, Globe, Code2 } from "lucide-react";
 
 export function Features() {
     return (
@@ -230,14 +178,14 @@ export function Features() {
                                     <Globe className="h-5 w-5 text-purple-400" />
                                 </div>
                                 <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-purple-400 bg-purple-500/10 border-purple-500/20">
-                                    Coming soon
+                                    Live Now
                                 </span>
                             </div>
                             <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Share with<br />your team.
+                                Real-time<br />Collaboration.
                             </h3>
                             <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                Optional E2E encrypted sync so distributed teams can collaborate on schemas in real time.
+                                High-performance P2P sync so distributed teams can architect schemas together in real time.
                             </p>
                         </div>
                     </motion.div>
