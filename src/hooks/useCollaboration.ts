@@ -8,6 +8,19 @@ import { Table, Relationship } from "@/types/schema";
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
 function randomColor() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function throttle(func: (...args: any[]) => void, limit: number) {
+    let inThrottle: boolean;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return function (this: any, ...args: any[]) {
+        if (!inThrottle) {
+            func.apply(this, args);
+            inThrottle = true;
+            setTimeout(() => (inThrottle = false), limit);
+        }
+    };
+}
+
 export interface CollabPeer {
     name: string;
     color: string;
@@ -93,10 +106,15 @@ export function useCollaboration({
     const isActive = !!(roomId && password && userName);
 
     // ── Update Cursor ────────────────────────────────────────────────────────
-    const updateCursor = useCallback((x: number | null, y: number | null) => {
-        if (!providerRef.current) return;
-        providerRef.current.awareness.setLocalStateField("cursor", x !== null && y !== null ? { x, y } : null);
-    }, []);
+    // ── Update Cursor ────────────────────────────────────────────────────────
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const updateCursor = useCallback(
+        throttle((x: number | null, y: number | null) => {
+            if (!providerRef.current) return;
+            providerRef.current.awareness.setLocalStateField("cursor", x !== null && y !== null ? { x, y } : null);
+        }, 50),
+        []
+    );
 
     // ── Push local schema → Y.js ──────────────────────────────────────────────
     const pushUpdate = useCallback(
