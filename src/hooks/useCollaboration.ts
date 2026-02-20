@@ -52,11 +52,24 @@ export interface UseCollaborationReturn {
 // ── Signaling servers — local first, then public fallbacks ────────────────────
 // The local server (signaling-server.js) must be running: node signaling-server.js
 const SIGNALING = [
+    process.env.NEXT_PUBLIC_SIGNALING_SERVER,
     "wss://signaling.yjs.dev",
     "wss://y-webrtc-signaling-eu.herokuapp.com",
     "wss://y-webrtc-signaling-us.herokuapp.com",
-    "ws://localhost:4444",       // local dev server
-];
+].filter(Boolean) as string[];
+
+if (process.env.NODE_ENV === "development") {
+    SIGNALING.push("ws://localhost:4444");
+}
+
+const GOOGLE_STUN = {
+    config: {
+        iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:global.stun.twilio.com:3478" },
+        ],
+    },
+};
 
 export function useCollaboration({
     roomId,
@@ -142,6 +155,7 @@ export function useCollaboration({
                         password,
                         maxConns: 20,
                         filterBcConns: false,   // allow BroadcastChannel too
+                        peerOpts: GOOGLE_STUN,
                     }) as unknown as WebrtcProvider;
                 } catch (err) {
                     console.error("[Collab] WebrtcProvider init failed:", err);

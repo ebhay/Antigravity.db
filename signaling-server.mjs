@@ -1,6 +1,7 @@
 const { WebSocketServer } = await import("ws");
 
-const wss = new WebSocketServer({ port: 4444 });
+const port = process.env.PORT || 4444;
+const wss = new WebSocketServer({ port });
 
 /** Map<topic, Set<WebSocket>> */
 const topics = new Map();
@@ -78,6 +79,6 @@ wss.on("connection", (ws) => {
     });
 });
 
-console.log("✓ Signaling server running at ws://localhost:4444");
-console.log("  Point y-webrtc at: ws://localhost:4444");
+console.log(`✓ Signaling server running at ws://localhost:${port}`);
+console.log(`  Point y-webrtc at: ws://localhost:${port}`);
 
