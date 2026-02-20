@@ -52,8 +52,10 @@ export interface UseCollaborationReturn {
 // ── Signaling servers — local first, then public fallbacks ────────────────────
 // The local server (signaling-server.js) must be running: node signaling-server.js
 const SIGNALING = [
-    "ws://localhost:4444",       // local dev server (always works on localhost)
-    "wss://signaling.yjs.dev",   // public fallback (may be unreachable)
+    "wss://signaling.yjs.dev",
+    "wss://y-webrtc-signaling-eu.herokuapp.com",
+    "wss://y-webrtc-signaling-us.herokuapp.com",
+    "ws://localhost:4444",       // local dev server
 ];
 
 export function useCollaboration({
