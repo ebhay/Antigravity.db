@@ -184,6 +184,16 @@ small {
   box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.1), 0 4px 12px -4px rgba(0, 0, 0, 0.05);
 }
 
+.shadow-glow {
+  box-shadow: 0 0 20px -5px hsl(var(--primary) / 0.2);
+}
+
+.glass {
+  background: hsla(var(--background) / 0.6);
+  backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid hsla(var(--border) / 0.2);
+}
+
 .dotted-bg {
   background-image: radial-gradient(hsl(var(--muted-foreground) / 0.1) 1px, transparent 1px);
   background-size: 20px 20px;
@@ -243,6 +253,137 @@ small {
   @apply stroke-muted-foreground/30;
   stroke-width: 1.5;
 }
+
+.message-bubble {
+  padding: 1rem 1.25rem;
+  border-radius: 1.5rem;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 90%;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.message-ai {
+  background: hsla(var(--secondary) / 0.4);
+  color: var(--foreground);
+  border: 1px solid hsla(var(--border) / 0.3);
+  border-top-left-radius: 0.25rem;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.05);
+}
+
+.message-user {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.8) 100%);
+  color: hsl(var(--primary-foreground));
+  border-top-right-radius: 0.25rem;
+  font-weight: 500;
+  box-shadow: 0 10px 25px -10px hsl(var(--primary) / 0.4);
+}
+
+.ultra-rounded-input {
+  background: hsla(var(--secondary) / 0.3);
+  backdrop-filter: blur(16px);
+  border: 1px solid hsla(var(--border) / 0.4);
+  border-radius: 1.75rem;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 20px -10px rgba(0, 0, 0, 0.1);
+}
+
+.ultra-rounded-input:focus-within {
+  background: hsla(var(--background) / 0.8);
+  border-color: hsl(var(--primary) / 0.5);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+}
+
+.minimal-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: hsl(var(--muted-foreground) / 0.4);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.minimal-tag:hover {
+  color: hsl(var(--foreground));
+  background: hsla(var(--foreground) / 0.05);
+}
+
+.minimal-tag.active {
+  color: hsl(var(--foreground));
+  background: hsla(var(--foreground) / 0.1);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.2);
+}
+
+.status-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #10b981;
+  animation: pulse-green 2s infinite;
+}
+
+@keyframes pulse-green {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.sparkle-icon {
+  filter: drop-shadow(0 0 10px hsl(var(--primary) / 0.3));
+  animation: sparkle-pulse 3s infinite ease-in-out;
+}
+
+@keyframes sparkle-pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.08);
+  border-radius: 10px;
+}
+
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.15);
+}
+
 
 .react-flow__handle {
   @apply !w-1.5 !h-1.5 !bg-primary/40 !border-border/50 !transition-all;

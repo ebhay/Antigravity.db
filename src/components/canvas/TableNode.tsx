@@ -1,6 +1,6 @@
 import { Handle, Position, NodeProps, type Node } from "@xyflow/react";
 import { Table, Column } from "@/types/schema";
-import { Key, Hash, MoreVertical, X } from "lucide-react";
+import { Key, Hash, MoreVertical, X, Grid } from "lucide-react";
 import { cn } from "@/components/ui/Button";
 import { memo } from "react";
 

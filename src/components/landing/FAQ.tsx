@@ -11,8 +11,8 @@ const faqs = [
         a: "Yes — completely free, forever, for individuals. Antigravity.db is MIT licensed and open source. No credit card, no trial period, no limits.",
     },
     {
-        q: "Does it work offline?",
-        a: "Fully. All design and code generation happens in your browser. You can use it on a plane with no internet connection — nothing is sent to a server.",
+        q: "How does cloud sync work?",
+        a: "Your schemas are automatically synced to our secure cloud. You can access your designs from any device and collaborate with your team in real-time.",
     },
     {
         q: "Can I import my existing SQL schema?",
@@ -154,7 +154,7 @@ export function FAQ() {
                             Start designing your schema today.
                         </h2>
                         <p className="text-zinc-500 text-[15px] mb-8 max-w-md mx-auto">
-                            Free forever. No signup. Works offline. Join thousands of engineers who build schemas visually.
+                            Free forever. No signup. Cloud powered. Join thousands of engineers who build schemas visually.
                         </p>
                         <Link href="/dashboard">
                             <motion.button
@@ -165,7 +165,7 @@ export function FAQ() {
                                 Try Antigravity.db free <ArrowRight className="h-4 w-4" />
                             </motion.button>
                         </Link>
-                        <p className="mt-4 text-[12px] text-zinc-700">No account · MIT licensed · Runs offline</p>
+                        <p className="mt-4 text-[12px] text-zinc-700">No account · MIT licensed · Cloud sync</p>
 
                         {/* Contributors */}
                         <div className="mt-10 pt-8 border-t border-zinc-800/60">

@@ -40,8 +40,8 @@ export function Footer() {
                             </span>
                         </Link>
                         <p className="text-[13px] text-zinc-500 leading-relaxed">
-                            A free, offline-first visual database schema designer for modern engineers.
-                            Built in public. MIT licensed.
+                            A free, cloud-powered visual database schema designer for modern engineers.
+                            Built for speed with Arc Bot. Just prompt, visualize, and copy-paste.
                         </p>
 
                         {/* Social */}

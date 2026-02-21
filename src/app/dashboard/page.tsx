@@ -72,30 +72,34 @@ export default function DashboardPage() {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-6xl px-6 py-10">
-                <div className="mb-8 flex items-center justify-between">
+            <main className="mx-auto max-w-6xl px-6 py-12">
+                <div className="mb-12 flex items-end justify-between">
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight">Databases</h1>
-                        <p className="text-[13px] text-muted-foreground/60 mt-0.5">Manage your visual schemas and exports.</p>
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/40">Vault</span>
+                        </div>
+                        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent italic">Databases</h1>
+                        <p className="text-[14px] text-muted-foreground/40 mt-1 max-w-md leading-relaxed">System architecture and visual schema relationships managed in real-time.</p>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center rounded-lg border border-border/40 bg-secondary/30 p-0.5">
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center rounded-xl border border-border/20 bg-secondary/10 p-1 backdrop-blur-sm">
                             <Button
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => setViewMode('grid')}
-                                className={`h-7 w-7 p-0 transition-all ${viewMode === 'grid' ? "bg-background shadow-sm border border-border/40 text-foreground" : "text-muted-foreground/40 hover:text-foreground"}`}
+                                className={`h-8 w-8 p-0 rounded-lg transition-all ${viewMode === 'grid' ? "bg-background shadow-premium text-foreground border border-border/10" : "text-muted-foreground/30 hover:text-foreground"}`}
                             >
-                                <Grid className="h-3.5 w-3.5" strokeWidth={2} />
+                                <Grid className="h-4 w-4" strokeWidth={2.5} />
                             </Button>
                             <Button
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => setViewMode('list')}
-                                className={`h-7 w-7 p-0 transition-all ${viewMode === 'list' ? "bg-background shadow-sm border border-border/40 text-foreground" : "text-muted-foreground/40 hover:text-foreground"}`}
+                                className={`h-8 w-8 p-0 rounded-lg transition-all ${viewMode === 'list' ? "bg-background shadow-premium text-foreground border border-border/10" : "text-muted-foreground/30 hover:text-foreground"}`}
                             >
-                                <List className="h-3.5 w-3.5" strokeWidth={2} />
+                                <List className="h-4 w-4" strokeWidth={2.5} />
                             </Button>
                         </div>
                     </div>
@@ -103,25 +107,27 @@ export default function DashboardPage() {
 
                 {filteredProjects.length === 0 ? (
                     <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="flex flex-col items-center justify-center py-32 rounded-2xl border border-dashed border-border/60 bg-secondary/10"
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="flex flex-col items-center justify-center py-40 rounded-[2rem] border border-dashed border-border/20 bg-secondary/5 backdrop-blur-sm"
                     >
-                        <Database className="h-10 w-10 text-muted-foreground/10 mb-5" strokeWidth={1} />
-                        <h2 className="text-base font-semibold text-foreground/60 mb-1">No databases found</h2>
-                        <p className="text-[13px] text-muted-foreground/40 mb-8 max-w-[240px] text-center">Your private visual schemas will appear here.</p>
-                        <Button onClick={handleCreate} className="h-9 px-6 shadow-sm">
-                            Create Your First Schema
+                        <div className="w-16 h-16 rounded-2xl bg-secondary/20 flex items-center justify-center mb-6 border border-border/10">
+                            <Database className="h-8 w-8 text-muted-foreground/20" strokeWidth={1} />
+                        </div>
+                        <h2 className="text-lg font-bold text-foreground/80 mb-2 italic">Clean Slate</h2>
+                        <p className="text-[14px] text-muted-foreground/30 mb-8 max-w-[280px] text-center leading-relaxed">Start architecting your next breakthrough system. No databases found yet.</p>
+                        <Button onClick={handleCreate} className="h-11 px-8 rounded-xl shadow-premium font-bold tracking-tight">
+                            Create First Schema
                         </Button>
                     </motion.div>
                 ) : (
-                    <div className={viewMode === 'grid' ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-2"}>
+                    <div className={viewMode === 'grid' ? "grid gap-6 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-3"}>
                         {filteredProjects.map((project, idx) => (
                             <motion.div
                                 key={project.id}
-                                initial={{ opacity: 0, y: 10 }}
+                                initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: idx * 0.05 }}
+                                transition={{ delay: idx * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                             >
                                 {viewMode === 'grid' ? (
                                     <ProjectCard

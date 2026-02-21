@@ -5,27 +5,27 @@ import { motion } from "framer-motion";
 const steps = [
     {
         number: "01",
-        title: "Ideate visually",
+        title: "Ask Arc Bot",
         description:
-            "Forget whiteboards. Drop entities onto an infinite canvas and draw connections between them. Your schema takes shape before you write a single line of SQL.",
+            "Describe your business requirements in plain English. Arc Bot understands complex relations, multi-tenant hierarchies, and polymorphic structures instinctively.",
         accent: "#3b82f6",
-        detail: "Infinite canvas · Multi-select · Smart alignment",
+        detail: "Natural Language · Schema Prompt · AI Driven",
     },
     {
         number: "02",
-        title: "Generate instantly",
+        title: "Visualize & Edit",
         description:
-            "As you design, Antigravity generates normalized, production-ready SQL, Prisma schema, and TypeScript types in real-time. Zero manual scripting.",
+            "Watch as Arc Bot visualizes your schema instantly on an infinite canvas. Refine the architecture visually, add indices, or tweak relations with ease.",
         accent: "#8b5cf6",
-        detail: "SQL · Prisma · TypeORM · Drizzle · TypeScript",
+        detail: "Real-time Visualization · Visual Editor · Canvas",
     },
     {
         number: "03",
-        title: "Integrate anywhere",
+        title: "Copy & Paste",
         description:
-            "Copy generated code directly to your terminal or push a migration file to GitHub. From whiteboard to deployed schema in minutes.",
+            "Once satisfied, simply copy the generated SQL, Prisma schema, or TypeScript types and paste them into your project. It's production-ready infrastructure in seconds.",
         accent: "#10b981",
-        detail: "GitHub · Clipboard · Migration files · CI/CD",
+        detail: "SQL · Prisma · TypeScript · One-click Copy",
     },
 ];
 
