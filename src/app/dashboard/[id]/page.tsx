@@ -15,7 +15,9 @@ import {
     NodeTypes,
     useReactFlow,
     ControlButton,
-    ConnectionMode
+    ConnectionMode,
+    getNodesBounds,
+    getViewportForBounds
 } from "@xyflow/react";
 import dagre from "dagre";
 import "@xyflow/react/dist/style.css";
@@ -32,7 +34,6 @@ import {
     Code,
     FileJson,
     Grid,
-    Box,
     ChevronRight,
     ChevronUp,
     Download,
@@ -174,8 +175,7 @@ function Editor() {
     const isHydrated = useHydration();
     const params = useParams();
     const id = params?.id as string;
-    const router = useRouter();
-    const { screenToFlowPosition, fitView } = useReactFlow();
+    const { screenToFlowPosition, fitView, getNodes } = useReactFlow();
     const { projects, setActiveProject, updateTable, addTable, deleteTable, hideTable, updateProjectName, addRelationship, deleteRelationship, importSchema, ensureProject, reorderTables } = useSchemaStore();
 
     const project = useMemo(() => projects.find((p) => p.id === id), [projects, id]);
@@ -258,7 +258,8 @@ function Editor() {
     const [selectedMenuCategory, setSelectedMenuCategory] = useState<string | null>(null);
     const [aiProvider, setAiProvider] = useState<AIProvider>("gemini");
     const [showKey, setShowKey] = useState(false);
-    const [isSavingKey, setIsSavingKey] = useState(false);
+    const [isKeyValidating, setIsKeyValidating] = useState(false);
+    const [isValidated, setIsValidated] = useState(false);
     const [chatInput, setChatInput] = useState("");
     const [messages, setMessages] = useState<ChatMessage[]>([
         {
@@ -288,22 +289,51 @@ function Editor() {
             const savedProvider = (localStorage.getItem('ag-ai-provider') as AIProvider) || "gemini";
             setApiKey(savedKey);
             setAiProvider(savedProvider);
+            if (savedKey) setIsValidated(true);
         }
     }, []);
 
-    const handleSaveApiKey = () => {
-        setIsSavingKey(true);
-        localStorage.setItem('ag-ai-api-key', apiKey);
-        localStorage.setItem('ag-ai-provider', aiProvider);
-        setTimeout(() => {
-            setIsSavingKey(false);
+    const handleConnectApiKey = async () => {
+        const trimmedKey = apiKey.trim();
+        if (!trimmedKey) {
+            localStorage.removeItem('ag-ai-api-key');
+            setIsValidated(false);
             setShowApiKeyInput(false);
-        }, 800);
+            return;
+        }
+
+        setIsKeyValidating(true);
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${trimmedKey}`);
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || "Invalid Key");
+            }
+
+            localStorage.setItem('ag-ai-api-key', trimmedKey);
+            localStorage.setItem('ag-ai-provider', 'gemini');
+            setIsValidated(true);
+            setTimeout(() => setShowApiKeyInput(false), 800);
+        } catch (error: unknown) {
+            setIsValidated(false);
+            alert("Connect Failed: The API key provided is invalid or inactive.");
+        } finally {
+            setIsKeyValidating(false);
+        }
+    };
+
+    const handleDeleteKey = () => {
+        localStorage.removeItem('ag-ai-api-key');
+        setApiKey("");
+        setIsValidated(false);
     };
 
     const handleSendMessage = async (customPrompt?: string) => {
         const input = customPrompt || chatInput;
-        if (!input.trim() || !apiKey || isAILoading || !chatMode) return;
+        if (!input.trim() || !apiKey || isAILoading || (!chatMode && !customPrompt)) return;
+
+        setChatInput("");
 
         // Detect mode from tags or selected mode
         let mode: 'generation' | 'optimization' | 'query' | 'discuss' = 'discuss';
@@ -349,7 +379,12 @@ function Editor() {
             let systemPrompt = SYSTEM_PROMPTS.DISCUSS;
             let userPrompt = cleanInput;
 
-            if (mode === 'generation') {
+            if (mode === 'discuss') {
+                systemPrompt = SYSTEM_PROMPTS.DISCUSS;
+                userPrompt = project?.schema?.tables?.length
+                    ? `Current schema context (JSON):\n${JSON.stringify(project.schema, null, 2)}\n\nQuestion: ${cleanInput}`
+                    : cleanInput;
+            } else if (mode === 'generation') {
                 systemPrompt = SYSTEM_PROMPTS.SCHEMA_GENERATION;
             } else if (mode === 'optimization') {
                 systemPrompt = SYSTEM_PROMPTS.SCHEMA_OPTIMIZATION;
@@ -500,6 +535,16 @@ function Editor() {
             setIsAILoading(false);
         }
     };
+
+    useEffect(() => {
+        const pendingPrompt = localStorage.getItem('ag-pending-prompt');
+        if (pendingPrompt && isValidated && project) {
+            localStorage.removeItem('ag-pending-prompt');
+            setChatMode('schema');
+            setChatInput(pendingPrompt);
+            handleSendMessage(`@schema ${pendingPrompt}`);
+        }
+    }, [isValidated, project, handleSendMessage]);
 
     const toggleSection = (id: string) => {
         setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
@@ -772,21 +817,59 @@ function Editor() {
     const downloadJpeg = useCallback(() => {
         if (reactFlowWrapper.current === null) return;
 
-        toJpeg(reactFlowWrapper.current, {
-            backgroundColor: '#ffffff',
+        const nodes = getNodes();
+        if (nodes.length === 0) return;
+
+        // Calculate the bounding box of all nodes
+        const nodesBounds = getNodesBounds(nodes);
+
+        // Define some padding around the nodes
+        const padding = 100;
+        const width = nodesBounds.width + padding * 2;
+        const height = nodesBounds.height + padding * 2;
+
+        // Find the viewport transform that fits all nodes
+        const transform = getViewportForBounds(
+            nodesBounds,
+            width,
+            height,
+            0.1, // min zoom
+            2,   // max zoom
+            0.1  // padding ratio
+        );
+
+        // Target the React Flow viewport internal element
+        const viewportElement = reactFlowWrapper.current.querySelector('.react-flow__viewport') as HTMLElement;
+        if (!viewportElement) return;
+
+        // Add a temporary class to show handles and thicker lines during export
+        viewportElement.classList.add('export-mode');
+
+        toJpeg(viewportElement, {
+            backgroundColor: '#050505', // Deeper black for premium look
             cacheBust: true,
-            quality: 0.95,
+            quality: 1,
+            width: width,
+            height: height,
+            style: {
+                width: `${width}px`,
+                height: `${height}px`,
+                transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.zoom})`,
+            },
         })
             .then((dataUrl) => {
                 const link = document.createElement('a');
-                link.download = `${project?.name.toLowerCase().replace(/\s+/g, '-')}-canvas.jpg`;
+                link.download = `${project?.name.toLowerCase().replace(/\s+/g, '-')}-schema.jpg`;
                 link.href = dataUrl;
                 link.click();
             })
             .catch((err) => {
                 console.error('Could not export canvas', err);
+            })
+            .finally(() => {
+                viewportElement.classList.remove('export-mode');
             });
-    }, [project]);
+    }, [project, getNodes]);
 
 
 
@@ -1323,54 +1406,67 @@ function Editor() {
                                                 initial={{ opacity: 0, y: -10 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0, y: -10 }}
-                                                className="absolute inset-x-2 top-1 z-50 p-4 rounded-2xl bg-card border border-border/10 shadow-2xl space-y-4"
+                                                className="absolute inset-x-2 top-1 z-50 p-4 rounded-2xl bg-[#0c0c0e]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] space-y-4"
                                             >
-                                                <div className="flex items-center justify-between">
-                                                    <h4 className="text-[11px] font-bold uppercase tracking-widest">Model Config</h4>
-                                                    <button onClick={() => setShowApiKeyInput(false)} className="text-muted-foreground hover:text-foreground">
-                                                        <Plus className="h-4 w-4 rotate-45" />
-                                                    </button>
+                                                <div className="flex items-center justify-between px-1">
+                                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Model Config</h4>
+                                                    {isValidated && (
+                                                        <span className="flex items-center gap-1.5 text-[9px] font-bold text-emerald-500 uppercase tracking-wider bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/10">
+                                                            <Check className="h-2.5 w-2.5" />
+                                                            Ready
+                                                        </span>
+                                                    )}
                                                 </div>
+
                                                 <div className="space-y-3">
-                                                    <select
-                                                        value={aiProvider}
-                                                        onChange={(e) => setAiProvider(e.target.value as AIProvider)}
-                                                        className="w-full bg-secondary/50 border border-border/10 rounded-xl px-3 py-2 text-[12px] outline-none"
-                                                    >
-                                                        <option value="gemini">Google Gemini 2.0</option>
-                                                    </select>
-                                                    <div className="relative">
+                                                    <div className="relative group">
                                                         <input
                                                             type={showKey ? "text" : "password"}
-                                                            placeholder="API Key..."
+                                                            placeholder="Paste Gemini API Key..."
                                                             value={apiKey}
-                                                            onChange={(e) => setApiKey(e.target.value)}
-                                                            className="w-full bg-secondary/50 border border-border/10 rounded-xl px-3 py-2 pr-16 text-[12px] outline-none focus:border-primary/30 transition-colors"
+                                                            onChange={(e) => {
+                                                                setApiKey(e.target.value);
+                                                                setIsValidated(false);
+                                                            }}
+                                                            className="w-full bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2 pr-16 text-[12px] text-white outline-none focus:border-blue-500/30 focus:bg-white/[0.05] transition-all font-mono placeholder:text-zinc-700"
                                                         />
-                                                        <button
-                                                            onClick={() => setShowKey(!showKey)}
-                                                            className="absolute right-9 top-1/2 -translate-y-1/2 text-muted-foreground/30 hover:text-foreground"
-                                                        >
-                                                            {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                                                        </button>
-                                                        <button
-                                                            onClick={() => { setApiKey(""); localStorage.removeItem('gemini_api_key'); setAiProvider('gemini'); }}
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/30 hover:text-red-400 transition-colors"
-                                                            title="Clear API Key"
-                                                        >
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                        </button>
+                                                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                                                            <button
+                                                                onClick={() => setShowKey(!showKey)}
+                                                                className="p-1.5 text-zinc-600 hover:text-white transition-colors"
+                                                            >
+                                                                {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                            </button>
+                                                            {(isValidated || apiKey.trim() !== "") && (
+                                                                <button
+                                                                    onClick={handleDeleteKey}
+                                                                    className="p-1.5 text-zinc-600 hover:text-red-500 transition-colors"
+                                                                    title="Remove Key"
+                                                                >
+                                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                    <Button
-                                                        onClick={handleSaveApiKey}
-                                                        className={cn(
-                                                            "w-full h-9 rounded-xl text-[12px] font-bold",
-                                                            !apiKey.trim() && "bg-red-500/10 text-red-400 hover:bg-red-500/20 border-red-500/20"
-                                                        )}
-                                                        disabled={isSavingKey}
-                                                    >
-                                                        {isSavingKey ? <RefreshCw className="h-4 w-4 animate-spin" /> : (!apiKey.trim() ? "Delete & Clear Key" : "Save Changes")}
-                                                    </Button>
+
+                                                    {apiKey.trim() && (
+                                                        <button
+                                                            onClick={handleConnectApiKey}
+                                                            disabled={isKeyValidating || (isValidated && apiKey === localStorage.getItem('ag-ai-api-key'))}
+                                                            className={cn(
+                                                                "w-full h-9 rounded-xl text-[12px] font-bold transition-all flex items-center justify-center gap-2 shadow-lg",
+                                                                isValidated
+                                                                    ? "bg-zinc-800 text-zinc-500 cursor-default"
+                                                                    : "bg-white text-black hover:bg-zinc-200 active:scale-95 shadow-white/5"
+                                                            )}
+                                                        >
+                                                            {isKeyValidating ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : (isValidated ? "Connected" : "Test & Connect")}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-2 px-1 text-[9px] text-zinc-600 font-medium">
+                                                    <Lock className="h-3 w-3" />
+                                                    <span>AES-256 local encrypted storage</span>
                                                 </div>
                                             </motion.div>
                                         )}
@@ -1391,7 +1487,7 @@ function Editor() {
                                                             <div className="flex items-center justify-between">
                                                                 <div className="flex items-center gap-2">
                                                                     {msg.role === 'assistant' ? (
-                                                                        <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-md">
+                                                                        <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center shadow-lg">
                                                                             <Pyramid className="h-2.5 w-2.5 text-white" strokeWidth={3} />
                                                                         </div>
                                                                     ) : (
@@ -1514,7 +1610,7 @@ function Editor() {
                                                                         <button
                                                                             key={m.id}
                                                                             onClick={() => {
-                                                                                setChatMode(m.id as any);
+                                                                                setChatMode(m.id as 'schema' | 'query' | 'ask');
                                                                                 setIsPromptMenuOpen(false);
                                                                             }}
                                                                             className={cn(

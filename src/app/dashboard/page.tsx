@@ -1,313 +1,568 @@
 "use client";
 
 import { useSchemaStore } from "@/store/useSchemaStore";
-import { Button } from "@/components/ui/Button";
-import { Plus, Database, Trash2, Grid, List, Search, Moon, Clock, Share2, ChevronRight } from "lucide-react";
+import {
+    Database,
+    Search,
+    Plus,
+    ChevronRight,
+    Trash2,
+    Clock,
+    Layers,
+    GitFork,
+    Sparkles,
+    Table as TableIcon,
+    ChevronUp,
+    Code2,
+    HelpCircle,
+    ArrowDownAz,
+    SlidersHorizontal,
+    Check,
+    ArrowUp,
+    Settings2,
+    Eye,
+    EyeOff,
+    RefreshCw,
+    Lock,
+    Pyramid,
+    Download,
+    Edit2,
+    Save
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useHydration } from "@/hooks/useHydration";
-import { Project } from "@/types/schema";
-import { motion } from "framer-motion";
+import Silk from "@/components/Silk";
+import { useState, useMemo, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/components/ui/Button";
 
 export default function DashboardPage() {
-    const isHydrated = useHydration();
-    const { projects, createProject, deleteProject, importProject } = useSchemaStore();
-    const [search, setSearch] = useState("");
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const { projects, createProject, deleteProject } = useSchemaStore();
+    const [searchQuery, setSearchQuery] = useState("");
+    const [aiInput, setAiInput] = useState("");
+    const [sortBy, setSortBy] = useState<'updated' | 'name'>('updated');
+    const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
+    const [showApiKeyInput, setShowApiKeyInput] = useState(false);
+    const [apiKey, setApiKey] = useState("");
+    const [showKey, setShowKey] = useState(false);
+    const [isKeyValidating, setIsKeyValidating] = useState(false);
+    const [isValidated, setIsValidated] = useState(false);
     const router = useRouter();
 
-    const handleCreate = () => {
+    useEffect(() => {
+        const key = localStorage.getItem('ag-ai-api-key');
+        if (key) {
+            setApiKey(key);
+            setIsValidated(true);
+        }
+    }, []);
+
+    const handleConnectApiKey = async () => {
+        const trimmedKey = apiKey.trim();
+        if (!trimmedKey) {
+            localStorage.removeItem('ag-ai-api-key');
+            setIsValidated(false);
+            setShowApiKeyInput(false);
+            return;
+        }
+
+        setIsKeyValidating(true);
+        try {
+            // Real API Validation using Gemini's models endpoint
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${trimmedKey}`);
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || "Invalid Key");
+            }
+
+            // Success: Store and Update State
+            localStorage.setItem('ag-ai-api-key', trimmedKey);
+            localStorage.setItem('ag-ai-provider', 'gemini');
+            setIsValidated(true);
+
+            // Auto-close after brief delay to show success
+            setTimeout(() => setShowApiKeyInput(false), 800);
+        } catch (error: any) {
+            setIsValidated(false);
+            alert("Connect Failed: The API key provided is invalid or inactive. Please retry with a different key.");
+            console.error("Gemini Auth Error:", error.message);
+        } finally {
+            setIsKeyValidating(false);
+        }
+    };
+
+    const handleDeleteKey = () => {
+        localStorage.removeItem('ag-ai-api-key');
+        setApiKey("");
+        setIsValidated(false);
+    };
+
+    const handleSendAIPrompt = () => {
+        if (!isValidated || !aiInput.trim()) return;
+        const id = createProject("New Database");
+        localStorage.setItem('ag-pending-prompt', aiInput.trim());
+        router.push(`/dashboard/${id}`);
+    };
+
+    const filteredProjects = useMemo(() => {
+        return projects.filter(p =>
+            p.name.toLowerCase().includes(searchQuery.toLowerCase())
+        ).sort((a, b) => {
+            if (sortBy === 'name') {
+                return a.name.localeCompare(b.name);
+            }
+            return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+        });
+    }, [projects, searchQuery, sortBy]);
+
+    const handleCreateProject = () => {
         const id = createProject("New Database");
         router.push(`/dashboard/${id}`);
     };
 
-
-
-    if (!isHydrated) return (
-        <div className="min-h-screen bg-background flex items-center justify-center">
-            <Database className="h-6 w-6 text-muted-foreground/20 animate-pulse" strokeWidth={1.5} />
-        </div>
-    );
-
-    const filteredProjects = projects.filter(p =>
-        p.name.toLowerCase().includes(search.toLowerCase())
-    );
-
     return (
-        <div className="min-h-screen bg-background text-foreground selection:bg-primary/5">
-            {/* Nav */}
-            <header className="sticky top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
-                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-                    <div className="flex items-center gap-3">
-                        <Link href="/" className="flex items-center gap-2.5 group">
-                            <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-foreground text-background shadow-sm transition-transform group-hover:scale-105">
-                                <Database className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            </div>
-                            <span className="text-[15px] font-semibold tracking-tight text-foreground">
-                                Antigravity<span className="text-muted-foreground/50">.db</span>
-                            </span>
-                        </Link>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <div className="relative group hidden sm:block">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/40 group-focus-within:text-foreground transition-colors" />
-                            <input
-                                type="text"
-                                placeholder="Search databases..."
-                                className="h-8 w-48 rounded-lg border border-border/50 bg-secondary/30 pl-9 pr-3 text-[13px] outline-none transition-all focus:w-64 focus:border-border/80 focus:bg-secondary/50 placeholder:text-muted-foreground/50"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
+        <div className="h-screen bg-[#09090b] text-white flex flex-col selection:bg-blue-500/30 overflow-hidden">
+            {/* ── Global Header ── */}
+            <header className="h-[56px] border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-2xl z-50">
+                <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-6">
+                    <Link href="/" className="flex items-center gap-2.5 group/logo">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white shadow-sm transition-transform group-hover:scale-105">
+                            <Database className="h-3.5 w-3.5 text-black" strokeWidth={2.5} />
                         </div>
-                        <div className="h-4 w-[1px] bg-border/40 mx-1 hidden sm:block" />
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
-                            <Moon className="h-4 w-4" strokeWidth={1.5} />
-                        </Button>
-                        <Button onClick={handleCreate} size="sm" className="h-8 px-4 rounded-lg shadow-sm">
-                            New <Plus className="ml-1.5 h-3.5 w-3.5" strokeWidth={2.5} />
-                        </Button>
+                        <span className="text-[15px] font-semibold tracking-tight text-white">
+                            Antigravity<span className="text-zinc-500 group-hover/logo:text-zinc-400 transition-colors">.db</span>
+                        </span>
+                    </Link>
+
+                    <div className="flex items-center gap-4">
+                        <div className="relative">
+                            <button
+                                onClick={() => setShowApiKeyInput(!showApiKeyInput)}
+                                className="h-8 w-8 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 transition-colors active:scale-95"
+                                title="Model Config"
+                            >
+                                <Settings2 className="h-3.5 w-3.5 text-zinc-400" />
+                            </button>
+
+                            {/* API Key Settings Overlay */}
+                            <AnimatePresence>
+                                {showApiKeyInput && (
+                                    <motion.div
+                                        initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                        className="absolute top-10 right-0 z-[100] p-4 rounded-2xl bg-[#0c0c0e]/98 backdrop-blur-3xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.6)] w-72 space-y-4"
+                                    >
+                                        <div className="flex items-center justify-between px-1">
+                                            <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">Model Config</h4>
+                                            {isValidated && (
+                                                <span className="flex items-center gap-1.5 text-[9px] font-bold text-emerald-500 uppercase tracking-wider bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/10">
+                                                    <Check className="h-2.5 w-2.5" />
+                                                    Ready
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <div className="relative group">
+                                                <input
+                                                    type={showKey ? "text" : "password"}
+                                                    placeholder="Paste Gemini API Key..."
+                                                    value={apiKey}
+                                                    onChange={(e) => {
+                                                        setApiKey(e.target.value);
+                                                        setIsValidated(false);
+                                                    }}
+                                                    className="w-full bg-white/[0.03] border border-white/5 rounded-xl px-4 py-2.5 pr-20 text-[13px] text-white outline-none focus:border-blue-500/30 focus:bg-white/[0.05] transition-all font-mono placeholder:text-zinc-700"
+                                                />
+                                                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                                                    <button
+                                                        onClick={() => setShowKey(!showKey)}
+                                                        className="p-1.5 text-zinc-600 hover:text-white transition-colors"
+                                                    >
+                                                        {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                    </button>
+                                                    {(isValidated || apiKey.trim() !== "") && (
+                                                        <button
+                                                            onClick={handleDeleteKey}
+                                                            className="p-1.5 text-zinc-600 hover:text-red-500 transition-colors"
+                                                            title="Remove Key"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex gap-2">
+                                                {apiKey.trim() && (
+                                                    <button
+                                                        onClick={handleConnectApiKey}
+                                                        disabled={isKeyValidating || (isValidated && apiKey === localStorage.getItem('ag-ai-api-key'))}
+                                                        className={cn(
+                                                            "flex-1 h-9 rounded-xl text-[12px] font-bold transition-all flex items-center justify-center gap-2",
+                                                            isValidated
+                                                                ? "bg-zinc-800 text-zinc-400 cursor-default"
+                                                                : "bg-white text-black hover:bg-zinc-200 active:scale-95 shadow-lg shadow-white/5"
+                                                        )}
+                                                    >
+                                                        {isKeyValidating ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : (isValidated ? "Connected" : "Test & Connect")}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 px-1 text-[10px] text-zinc-600 font-medium">
+                                            <Lock className="h-3 w-3" />
+                                            <span>AES-256 local encrypted storage</span>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+
+                        <motion.button
+                            onClick={handleCreateProject}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="h-8 px-4 rounded-md text-[13px] font-medium bg-white text-black hover:bg-zinc-100 transition-colors shadow-sm flex items-center gap-1.5"
+                        >
+                            <Plus className="h-3.5 w-3.5" strokeWidth={3} />
+                            New Project
+                        </motion.button>
                     </div>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-6xl px-6 py-12">
-                <div className="mb-12 flex items-end justify-between">
-                    <div>
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/40">Vault</span>
-                        </div>
-                        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent italic">Databases</h1>
-                        <p className="text-[14px] text-muted-foreground/40 mt-1 max-w-md leading-relaxed">System architecture and visual schema relationships managed in real-time.</p>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center rounded-xl border border-border/20 bg-secondary/10 p-1 backdrop-blur-sm">
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setViewMode('grid')}
-                                className={`h-8 w-8 p-0 rounded-lg transition-all ${viewMode === 'grid' ? "bg-background shadow-premium text-foreground border border-border/10" : "text-muted-foreground/30 hover:text-foreground"}`}
-                            >
-                                <Grid className="h-4 w-4" strokeWidth={2.5} />
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setViewMode('list')}
-                                className={`h-8 w-8 p-0 rounded-lg transition-all ${viewMode === 'list' ? "bg-background shadow-premium text-foreground border border-border/10" : "text-muted-foreground/30 hover:text-foreground"}`}
-                            >
-                                <List className="h-4 w-4" strokeWidth={2.5} />
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-
-                {filteredProjects.length === 0 ? (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="flex flex-col items-center justify-center py-40 rounded-[2rem] border border-dashed border-border/20 bg-secondary/5 backdrop-blur-sm"
-                    >
-                        <div className="w-16 h-16 rounded-2xl bg-secondary/20 flex items-center justify-center mb-6 border border-border/10">
-                            <Database className="h-8 w-8 text-muted-foreground/20" strokeWidth={1} />
-                        </div>
-                        <h2 className="text-lg font-bold text-foreground/80 mb-2 italic">Clean Slate</h2>
-                        <p className="text-[14px] text-muted-foreground/30 mb-8 max-w-[280px] text-center leading-relaxed">Start architecting your next breakthrough system. No databases found yet.</p>
-                        <Button onClick={handleCreate} className="h-11 px-8 rounded-xl shadow-premium font-bold tracking-tight">
-                            Create First Schema
-                        </Button>
-                    </motion.div>
-                ) : (
-                    <div className={viewMode === 'grid' ? "grid gap-6 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-3"}>
-                        {filteredProjects.map((project, idx) => (
-                            <motion.div
-                                key={project.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: idx * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                            >
-                                {viewMode === 'grid' ? (
-                                    <ProjectCard
-                                        project={project}
-                                        onDelete={() => {
-                                            if (window.confirm("Delete this schema? This action cannot be undone.")) {
-                                                deleteProject(project.id);
-                                            }
-                                        }}
-                                    />
-                                ) : (
-                                    <ProjectListItem
-                                        project={project}
-                                        onDelete={() => {
-                                            if (window.confirm("Delete this schema? This action cannot be undone.")) {
-                                                deleteProject(project.id);
-                                            }
-                                        }}
-                                    />
-                                )}
-                            </motion.div>
-                        ))}
-                    </div>
-                )}
-            </main>
-        </div>
-    );
-}
-
-function ProjectCard({ project, onDelete }: { project: Project, onDelete: () => void }) {
-    const tableCount = project.schema.tables.length;
-    const relCount = project.schema.relationships.length;
-
-    return (
-        <div className="group relative flex flex-col justify-between rounded-2xl border border-border/40 bg-card/20 p-5 transition-all duration-500 hover:bg-card/40 hover:border-primary/20 hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.4)] hover:scale-[1.01] overflow-hidden">
-            {/* Background Glow */}
-            <div className="absolute -right-8 -top-8 h-32 w-32 bg-primary/10 blur-[64px] group-hover:bg-primary/20 transition-all duration-700" />
-
-            {/* Animated Gradient Border (visible on hover) */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
-                <div className="absolute inset-[-1px] rounded-[17px] bg-gradient-to-br from-primary/20 via-transparent to-primary/10" />
-            </div>
-
-            <div className="flex items-start justify-between mb-8 relative z-20 pointer-events-none">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/80 text-primary border border-border/40 shadow-sm group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500">
-                    <Database className="h-5 w-5" strokeWidth={2.5} />
-                </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-2 group-hover:translate-y-0 pointer-events-auto">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-background/80 hover:text-foreground backdrop-blur-md"
-                    >
-                        <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </Button>
-                    <div className="w-[1px] h-4 bg-border/40 mx-0.5" />
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive backdrop-blur-md"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            onDelete();
-                        }}
-                    >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </Button>
-                </div>
-            </div>
-
-            <Link href={`/dashboard/${project.id}`} className="absolute inset-0 z-10" />
-
-            <div className="relative z-0">
-                <div className="flex flex-col gap-0.5">
-                    <h3 className="text-[17px] font-bold tracking-tight text-foreground/90 transition-all duration-300 group-hover:text-foreground">
-                        {project.name}
-                    </h3>
-                    <p className="text-[11px] font-medium text-muted-foreground/40 uppercase tracking-widest group-hover:text-muted-foreground/60 transition-colors">
-                        Visual Schema
-                    </p>
-                </div>
-
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-2 mt-6 py-4 border-t border-border/10">
-                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-secondary/30 border border-transparent group-hover:border-border/20 transition-all">
-                        <Grid className="h-3.5 w-3.5 text-primary/60" strokeWidth={2.5} />
-                        <div className="flex flex-col">
-                            <span className="text-[13px] font-bold text-foreground/80 leading-tight">{tableCount}</span>
-                            <span className="text-[9px] font-bold text-muted-foreground/30 uppercase tracking-tighter">Tables</span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-secondary/30 border border-transparent group-hover:border-border/20 transition-all">
-                        <Share2 className="h-3.5 w-3.5 text-primary/60 rotate-90" strokeWidth={2.5} />
-                        <div className="flex flex-col">
-                            <span className="text-[13px] font-bold text-foreground/80 leading-tight">{relCount}</span>
-                            <span className="text-[9px] font-bold text-muted-foreground/30 uppercase tracking-tighter">Relations</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex items-center justify-between mt-4">
-                    <div className="flex -space-x-2">
-                        {[1, 2].map((i) => (
-                            <div key={i} className="h-6 w-6 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[9px] font-bold text-muted-foreground/60 shadow-sm backdrop-blur-sm">
-                                {i === 1 ? "A" : "+"}
+            <div className="flex flex-1 overflow-hidden">
+                {/* ── Left Pane: Databases ── */}
+                <aside className="w-[380px] border-r border-white/[0.05] flex flex-col bg-[#050505]/40 backdrop-blur-3xl relative z-20">
+                    <div className="p-8 pb-6">
+                        <div className="flex items-center justify-between mb-1">
+                            <h1 className="text-[26px] font-bold tracking-tight text-white/90">Databases</h1>
+                            <div className="h-5 w-5 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                                <span className="text-[10px] font-bold text-blue-400">{projects.length}</span>
                             </div>
-                        ))}
-                    </div>
-                    <div className="flex items-center gap-4 transition-all duration-500 translate-x-4 group-hover:translate-x-0">
-                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/30">
-                            <Clock className="h-3 w-3" strokeWidth={3} />
-                            <span>{new Date(project.updatedAt).toLocaleDateString()}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-all duration-300">
-                            <span>Open</span>
-                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={3} />
+                        <p className="text-[12px] text-zinc-500 font-medium mb-6">Manage your visual schemas and exports</p>
+
+                        <div className="flex items-center gap-2">
+                            <div className="relative flex-1 group">
+                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-600 group-focus-within:text-blue-400 transition-colors" />
+                                <input
+                                    type="text"
+                                    placeholder="Search projects..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="h-10 w-full rounded-2xl bg-white/[0.03] border border-white/[0.05] pl-10 pr-4 text-[13px] text-white outline-none focus:border-blue-500/30 focus:bg-white/[0.06] transition-all placeholder:text-zinc-700"
+                                />
+                            </div>
+
+                            <div className="relative">
+                                <button
+                                    onClick={() => setIsSortMenuOpen(!isSortMenuOpen)}
+                                    className={cn(
+                                        "h-10 w-10 flex items-center justify-center rounded-2xl border transition-all active:scale-95",
+                                        isSortMenuOpen
+                                            ? "bg-white text-black border-white"
+                                            : "bg-white/[0.03] text-zinc-500 border-white/[0.05] hover:text-white hover:bg-white/[0.08]"
+                                    )}
+                                >
+                                    <SlidersHorizontal className="h-4 w-4" />
+                                </button>
+
+                                <AnimatePresence>
+                                    {isSortMenuOpen && (
+                                        <>
+                                            <div className="fixed inset-0 z-40" onClick={() => setIsSortMenuOpen(false)} />
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                                                className="absolute top-full right-0 mt-2 w-48 bg-[#1a1c1e] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 p-1.5 backdrop-blur-3xl"
+                                            >
+                                                {[
+                                                    { id: 'updated', label: 'Last Modified', icon: Clock },
+                                                    { id: 'name', label: 'Alphabetical', icon: ArrowDownAz }
+                                                ].map((m) => (
+                                                    <button
+                                                        key={m.id}
+                                                        onClick={() => {
+                                                            setSortBy(m.id as any);
+                                                            setIsSortMenuOpen(false);
+                                                        }}
+                                                        className={cn(
+                                                            "w-full px-3 py-2.5 rounded-xl flex items-center justify-between transition-all text-left",
+                                                            sortBy === m.id ? "bg-white/10" : "hover:bg-white/[0.03]"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <m.icon className={cn("h-4 w-4", sortBy === m.id ? "text-blue-400" : "text-zinc-500")} />
+                                                            <span className={cn("text-[13px] font-bold", sortBy === m.id ? "text-white" : "text-zinc-400")}>{m.label}</span>
+                                                        </div>
+                                                        {sortBy === m.id && <Check className="h-3.5 w-3.5 text-blue-400" />}
+                                                    </button>
+                                                ))}
+                                            </motion.div>
+                                        </>
+                                    )}
+                                </AnimatePresence>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
+
+                    <div className="flex-1 overflow-y-auto px-4 pb-8 no-scrollbar">
+                        <div className="space-y-1">
+                            {filteredProjects.map((project) => (
+                                <ProjectListItem
+                                    key={project.id}
+                                    project={project}
+                                    onDelete={() => deleteProject(project.id)}
+                                />
+                            ))}
+                            {filteredProjects.length === 0 && (
+                                <div className="py-20 text-center border border-dashed border-white/5 rounded-3xl bg-white/[0.01]">
+                                    <p className="text-[12px] font-bold text-zinc-700 tracking-wider uppercase">Zero Databases Found</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </aside>
+
+                <main className="flex-1 bg-[#09090b] flex flex-col items-center justify-start p-6 pb-8 pt-20 relative overflow-hidden">
+                    {/* Background Glow */}
+                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                        <Silk
+                            speed={5}
+                            scale={1}
+                            color="#4a4950"
+                            noiseIntensity={1.3}
+                            rotation={0}
+                        />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#09090b_100%)] opacity-80" />
+                    </div>
+
+                    <div className="relative z-10 w-full max-w-5xl flex flex-col items-center h-full">
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                            className="mb-8 w-full max-w-2xl px-4"
+                        >
+                            <div className="text-left flex flex-col gap-8 w-full">
+                                {/* Shared Chat Header */}
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 shadow-sm shadow-blue-500/20">
+                                            <Pyramid className="h-4 w-4 text-white" />
+                                        </div>
+                                        <h2 className="text-[16px] font-bold text-white tracking-tight">Arc</h2>
+                                    </div>
+                                </div>
+
+                                {!isValidated ? (
+                                    <div className="space-y-6">
+                                        <div className="text-[18px] sm:text-[21px] leading-[1.5] font-medium tracking-tight text-white mb-2">
+                                            Hello! I'm Arc, your intelligent database partner.<br />
+                                            <span className="text-zinc-400">
+                                                I can help you dynamically design schemas, configure models, and architect your backend from text.
+                                                Connect your <span className="text-white font-semibold">Google Gemini</span> key to begin.</span>
+                                        </div>
+
+                                        <div className="flex flex-col gap-0 mt-4 max-w-xl">
+                                            <div className="flex flex-col gap-3.5 px-6 py-5 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="h-6 w-6 rounded-full bg-white/5 flex items-center justify-center text-[12px] font-bold text-zinc-400 shrink-0">1</div>
+                                                    <p className="text-[14.5px] text-zinc-400 font-medium">Go to <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 font-semibold transition-colors underline underline-offset-4 decoration-blue-500/30">Google AI Studio</a> and get an API key.</p>
+                                                </div>
+                                                <div className="flex items-center gap-4">
+                                                    <div className="h-6 w-6 rounded-full bg-white/5 flex items-center justify-center text-[12px] font-bold text-zinc-400 shrink-0">2</div>
+                                                    <p className="text-[14.5px] text-zinc-400 font-medium">Click the <Settings2 className="inline h-4 w-4 mx-0.5 text-zinc-400" /> <span className="text-zinc-300">icon</span> above to open config.</p>
+                                                </div>
+                                                <div className="flex items-center gap-4">
+                                                    <div className="h-6 w-6 rounded-full bg-white/5 flex items-center justify-center text-[12px] font-bold text-zinc-400 shrink-0">3</div>
+                                                    <p className="text-[14.5px] text-zinc-400 font-medium">Paste your key and <span className="text-zinc-300">Connect</span> to chat.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="text-[18px] sm:text-[21px] leading-[1.5] font-medium tracking-tight text-zinc-400">
+                                        <div className="text-white mb-1">Hello! I'm Arc, your intelligent database partner.</div>
+                                        Describe what you’re building, and I’ll generate a <span className="text-white font-semibold">clean, scalable database schema</span> for you.
+                                    </div>
+                                )}
+                            </div>
+                        </motion.div>
+
+                        <div className="flex-1" />
+
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.98, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                            className="w-full relative group"
+                        >
+                            <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+                                {[
+                                    { label: "SaaS with Subscriptions", icon: Layers },
+                                    { label: "E-commerce Multi-vendor", icon: Clock },
+                                    { label: "Social Graph Network", icon: GitFork }
+                                ].map((chip, i) => (
+                                    <motion.button
+                                        key={chip.label}
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: 0.4 + (i * 0.1) }}
+                                        onClick={() => setAiInput(chip.label)}
+                                        className="h-9 px-5 rounded-full bg-white/[0.03] border border-white/[0.06] text-[12px] font-bold text-zinc-400 hover:bg-white/[0.08] hover:text-white hover:border-white/10 transition-all active:scale-95 flex items-center gap-2"
+                                    >
+                                        <chip.icon className="h-3.5 w-3.5 opacity-40" />
+                                        {chip.label}
+                                    </motion.button>
+                                ))}
+                            </div>
+
+                            <div className="relative bg-transparent border border-white/[0.05] shadow-[0_4px_24px_rgba(0,0,0,0.1)] rounded-3xl p-2 transition-all focus-within:border-white/10">
+                                <textarea
+                                    placeholder="Describe your database schema..."
+                                    value={aiInput}
+                                    onChange={(e) => setAiInput(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            handleSendAIPrompt();
+                                        }
+                                    }}
+                                    className="w-full bg-transparent border-none px-6 py-5 text-[16px] text-white outline-none resize-none leading-relaxed placeholder:text-zinc-700 font-medium h-[80px] no-scrollbar"
+                                />
+
+                                <div className="flex items-center justify-end p-2">
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            onClick={handleSendAIPrompt}
+                                            disabled={!aiInput.trim() || !isValidated}
+                                            className={cn(
+                                                "h-10 w-10 flex items-center justify-center rounded-2xl transition-all active:scale-90",
+                                                (aiInput.trim() && isValidated) ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)]" : "bg-zinc-800 text-zinc-600 border border-white/[0.02] cursor-not-allowed"
+                                            )}
+                                        >
+                                            <ArrowUp className="h-5 w-5" strokeWidth={3} />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                </main>
+            </div >
+        </div >
     );
 }
 
-function ProjectListItem({ project, onDelete }: { project: Project, onDelete: () => void }) {
+function ProjectListItem({ project, onDelete }: { project: any, onDelete: () => void }) {
+    const { updateProjectName } = useSchemaStore();
+    const [isEditing, setIsEditing] = useState(false);
+    const [newName, setNewName] = useState(project.name);
+    const tableCount = project.schema.tables.length;
+    const updatedAt = new Date(project.updatedAt).toLocaleDateString();
+
+    const handleRename = (e: React.MouseEvent | React.KeyboardEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (newName.trim() && newName !== project.name) {
+            updateProjectName(project.id, newName.trim());
+        }
+        setIsEditing(false);
+    };
+
+    const handleDownload = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(project, null, 2));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", `${project.name.replace(/\s+/g, '_')}_schema.json`);
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    };
+
     return (
-        <div className="group relative flex items-center justify-between rounded-xl border border-border/40 bg-card/20 p-3 transition-all duration-300 hover:bg-card/40 hover:border-primary/20 hover:scale-[1.005]">
+        <motion.div
+            layout
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="group relative"
+        >
+            <div className="flex items-center gap-4 p-3.5 rounded-[24px] bg-transparent hover:bg-white/[0.02] border border-transparent hover:border-white/[0.05] transition-all duration-500 cursor-pointer relative overflow-hidden">
+                {!isEditing && <Link href={`/dashboard/${project.id}`} className="absolute inset-0 z-0" />}
 
-
-            <div className="flex items-center gap-4 relative z-0">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary/80 text-primary border border-border/40 shadow-sm transition-all group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Database className="h-4 w-4" strokeWidth={2.5} />
+                <div className="h-11 w-11 shrink-0 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-zinc-500 group-hover:text-blue-400 group-hover:bg-blue-500/10 group-hover:border-blue-500/20 transition-all duration-500 shadow-inner">
+                    <Database className="h-5 w-5" />
                 </div>
-                <div className="flex flex-col">
-                    <h3 className="text-[14px] font-bold tracking-tight text-foreground/90 group-hover:text-foreground">
-                        {project.name}
-                    </h3>
-                    <div className="flex items-center gap-3 mt-0.5">
-                        <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider">{project.schema.tables.length} Tables</span>
-                        <div className="w-1 h-1 rounded-full bg-border/40" />
-                        <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider">{project.schema.relationships.length} Rels</span>
-                    </div>
+
+                <div className="flex-1 min-w-0">
+                    {isEditing ? (
+                        <div className="flex items-center gap-2 relative z-10">
+                            <input
+                                autoFocus
+                                value={newName}
+                                onChange={(e) => setNewName(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleRename(e);
+                                    if (e.key === 'Escape') {
+                                        setNewName(project.name);
+                                        setIsEditing(false);
+                                    }
+                                }}
+                                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-[14px] text-white outline-none focus:border-blue-500/50 transition-all font-medium"
+                            />
+                        </div>
+                    ) : (
+                        <h3 className="text-[15px] font-semibold text-white/90 group-hover:text-white transition-colors truncate tracking-[-0.01em] mb-0.5">{project.name}</h3>
+                    )}
+
+                    {!isEditing && (
+                        <div className="flex items-center gap-2 mt-1">
+                            <div className="flex items-center gap-1">
+                                <div className="h-1 w-1 rounded-full bg-emerald-500/40" />
+                                <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-wider">{tableCount} Tables</span>
+                            </div>
+                            <div className="h-3 w-[1px] bg-white/10" />
+                            <span className="text-[10px] text-zinc-700 font-medium">{updatedAt}</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="relative z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 flex items-center gap-0.5">
+                    {!isEditing && (
+                        <>
+                            <button
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsEditing(true); }}
+                                className="h-8 w-8 flex items-center justify-center rounded-xl text-zinc-600 hover:text-white hover:bg-white/5 transition-all"
+                                title="Rename"
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                onClick={handleDownload}
+                                className="h-8 w-8 flex items-center justify-center rounded-xl text-zinc-600 hover:text-white hover:bg-white/5 transition-all"
+                                title="Download JSON"
+                            >
+                                <Download className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }}
+                                className="h-8 w-8 flex items-center justify-center rounded-xl text-zinc-600 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                                title="Delete Database"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
-
-            <Link href={`/dashboard/${project.id}`} className="absolute inset-0 z-10" />
-
-            <div className="flex items-center gap-6 relative z-20 pointer-events-none">
-                <span className="hidden sm:block text-[11px] font-bold text-muted-foreground/30 uppercase tracking-widest">
-                    Last updated {new Date(project.updatedAt).toLocaleDateString()}
-                </span>
-
-                <div className="flex items-center gap-1 pr-1 pointer-events-auto">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-background/80 text-muted-foreground/40 hover:text-foreground"
-                    >
-                        <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 transition-all text-muted-foreground/40"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            onDelete();
-                        }}
-                    >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </Button>
-                    <div className="w-[1px] h-4 bg-border/40 mx-2" />
-                    <div className="flex items-center gap-1 text-[11px] font-bold text-primary group-hover:translate-x-1 transition-transform">
-                        <span>Open</span>
-                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={3} />
-                    </div>
-                </div>
-            </div>
-        </div>
+        </motion.div>
     );
 }

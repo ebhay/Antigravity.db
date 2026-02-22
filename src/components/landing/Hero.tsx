@@ -80,7 +80,7 @@ export function Hero({
                     transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
                     className="text-[60px] md:text-[84px] lg:text-[102px] font-bold tracking-[-0.05em] leading-[0.9] text-white"
                 >
-                    Design schemas.
+                    Design schemas with
                     <br />
                     <span
                         className="bg-clip-text text-transparent pb-2"
@@ -89,7 +89,7 @@ export function Hero({
                                 "linear-gradient(135deg, #3b82f6 20%, #ffffff 100%)",
                         }}
                     >
-                        Ask Arc Bot.
+                        Arc AI.
                     </span>
                 </motion.h1>
 
@@ -100,9 +100,9 @@ export function Hero({
                     transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     className="mt-8 max-w-[650px] text-[18px] md:text-[20px] leading-[1.6] text-zinc-400 font-normal"
                 >
-                    <span className="text-blue-400 font-bold">Ask Arc Bot</span> to build your schema. Visualize instantly,
-                    edit visually, and <span className="text-zinc-100 font-semibold underline decoration-blue-500/50 underline-offset-4">copy-paste</span> production-ready SQL,
-                    Prisma, or TypeScript. No manual setup required.
+                    <span className="text-blue-400 font-bold">Arc AI</span> is your intelligent database partner. Describe your vision,
+                    visualize instantly, edit visually, and <span className="text-zinc-100 font-semibold underline decoration-blue-500/50 underline-offset-4">export</span> production-ready SQL,
+                    Prisma, or TypeScript in seconds.
                 </motion.p>
 
                 {/* ── CTAs ── */}
@@ -189,7 +189,7 @@ export function Hero({
                         style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(59,130,246,0.06), transparent 70%)" }} />
 
                     <Image
-                        src="https://ik.imagekit.io/mc4gxcm0a/antigravity.db.png"
+                        src="https://ik.imagekit.io/mc4gxcm0a/antigravity.png"
                         alt="Antigravity.db — Database Schema Designer"
                         fill
                         className="object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.01] transition-all duration-700"

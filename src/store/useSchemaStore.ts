@@ -45,10 +45,20 @@ export const useSchemaStore = create<SchemaStore>()(
             setHasHydrated: (state) => set({ _hasHydrated: state }),
 
             createProject: (name) => {
+                const { projects } = get();
+                let finalName = name;
+                let counter = 1;
+
+                // If the name already exists, find a unique one by appending 1, 2, 3...
+                while (projects.some(p => p.name.toLowerCase() === finalName.toLowerCase())) {
+                    finalName = `${name} ${counter}`;
+                    counter++;
+                }
+
                 const id = nanoid();
                 const newProject: Project = {
                     id,
-                    name,
+                    name: finalName,
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
                     schema: {

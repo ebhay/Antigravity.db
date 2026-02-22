@@ -85,12 +85,8 @@ export function generateDrizzle(project: Project): string {
                 const safeSrcName = srcTable.name.replace(/[^a-zA-Z0-9_]/g, '_');
                 // For incoming relations, we need a unique name too if multiple exist via different FKs
                 // e.g. 'posts_authored', 'posts_edited'
-                const propName = `${srcTable.name}s_via_${srcCol.name.replace(/(_id|Id)$/, '')}`;
-                // Fallback to simple plural if it looks safe (simple case)
-                // But generally explicit naming is safer for auto-gen code.
-                // Let's use simple plural if typically only one relation exists, otherwise append suffix.
-                // For now, let's just use a descriptive name to be safe:
-                code += `  ${safeSrcName}s_${srcCol.name}: many(${safeSrcName}),\n`;
+                const propName = `${srcTable.name}s_${srcCol.name.replace(/(_id|Id)$/, '')}`;
+                code += `  ${propName}: many(${safeSrcName}),\n`;
             });
 
             code += `}));\n\n`;

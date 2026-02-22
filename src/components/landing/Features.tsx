@@ -127,7 +127,7 @@ export function Features() {
                         </div>
                     </motion.div>
 
-                    {/* Card 6 — AI Query Intelligence (Moved up to fill row 2) */}
+                    {/* Card 6 — AI Architecture Intelligence */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -142,27 +142,26 @@ export function Features() {
                                     <Sparkles className="h-5 w-5 text-blue-400" />
                                 </div>
                                 <span className="text-[11px] font-bold px-2.5 py-1 rounded-full border border-blue-500/20 bg-blue-500/10 text-blue-400">
-                                    Arc Bot Power
+                                    Arc AI Power
                                 </span>
                             </div>
                             <div className="flex flex-col md:flex-row md:items-end gap-8">
                                 <div className="flex-1">
                                     <h3 className="text-[22px] font-bold tracking-tight text-white leading-snug mb-3">
-                                        Natural Query<br />Intelligence.
+                                        Intelligent Architecture<br />Partner.
                                     </h3>
                                     <p className="text-[14px] text-zinc-500 leading-relaxed max-w-sm">
-                                        Ask Arc Bot for any complex SQL query. No more manual join debugging or syntax hunting. It understands your schema context perfectly.
+                                        Arc AI doesn&apos;t just generate tables—it understands your business context to architect efficient, normalized schemas following industry best practices.
                                     </p>
                                 </div>
                                 <div className="flex-1 rounded-xl border border-zinc-800 bg-black/40 p-4 font-mono text-[11px]">
-                                    <div className="text-zinc-600 mb-2">{"// user: total revenue by month"}</div>
+                                    <div className="text-zinc-600 mb-2">{"// arc: enterprise auth schema"}</div>
                                     <div>
-                                        <span className="text-purple-400">SELECT </span>
-                                        <span className="text-zinc-300">DATE_TRUNC(</span>
-                                        <span className="text-emerald-400">&apos;month&apos;</span>
-                                        <span className="text-zinc-300">...</span>
+                                        <span className="text-purple-400">CREATE TABLE </span>
+                                        <span className="text-zinc-300">sessions (</span>
+                                        <span className="text-emerald-400">...</span>
                                     </div>
-                                    <div className="mt-1 text-blue-400/80">-- Generated in 140ms</div>
+                                    <div className="mt-1 text-emerald-400/80">-- Architected with Best Practices</div>
                                 </div>
                             </div>
                         </div>
@@ -224,14 +223,14 @@ export function Features() {
                                     <Globe className="h-5 w-5 text-purple-400" />
                                 </div>
                                 <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-purple-400 bg-purple-500/10 border-purple-500/20">
-                                    Live
+                                    Live Now
                                 </span>
                             </div>
                             <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Real-time<br />Collaboration.
+                                Real-time Architectural<br />Collaboration.
                             </h3>
                             <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                High-performance P2P sync so distributed teams can architect schemas together.
+                                Share a link and build together. High-performance P2P sync allows distributed teams to architect complex schemas in real-time.
                             </p>
                         </div>
                     </motion.div>

@@ -7,7 +7,6 @@ import { useRef, useState, useEffect } from "react";
 
 import { Hero } from "@/components/landing/Hero";
 import { Features } from "@/components/landing/Features";
-import { AISchema } from "@/components/landing/AISchema";
 import { Workflow } from "@/components/landing/Workflow";
 import { TrustBar } from "@/components/landing/TrustBar";
 import { Interstitial } from "@/components/landing/Interstitial";
@@ -82,7 +81,7 @@ export default function LandingPage() {
       </nav>
 
       <Hero opacity={opacity} scale={scale} yTranslate={yTranslate} />
-      <AISchema />
+
       <TrustBar />
       <Features />
       <Interstitial />
