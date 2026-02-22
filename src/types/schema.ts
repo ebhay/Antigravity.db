@@ -1,13 +1,13 @@
-export type DataType = 
-  | 'string' 
-  | 'int' 
-  | 'float' 
-  | 'boolean' 
-  | 'datetime' 
-  | 'json' 
-  | 'uuid' 
-  | 'text' 
-  | 'decimal' 
+export type DataType =
+  | 'string'
+  | 'int'
+  | 'float'
+  | 'boolean'
+  | 'datetime'
+  | 'json'
+  | 'uuid'
+  | 'text'
+  | 'decimal'
   | 'timestamp';
 
 export interface Column {
@@ -27,6 +27,8 @@ export interface Table {
   description?: string;
   columns: Column[];
   position: { x: number; y: number };
+  icon?: string;
+  hidden?: boolean;
 }
 
 export interface Relationship {

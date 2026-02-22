@@ -71,7 +71,7 @@ export function Modal({
                                 <X className="h-4 w-4" strokeWidth={2.5} />
                             </button>
                         </div>
-                        <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
+                        <div className="p-5 max-h-[80vh] overflow-y-auto no-scrollbar">{children}</div>
                     </motion.div>
                 </div>
             )}

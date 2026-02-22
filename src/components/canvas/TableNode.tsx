@@ -1,6 +1,29 @@
+"use client";
+
 import { Handle, Position, NodeProps, type Node } from "@xyflow/react";
 import { Table, Column } from "@/types/schema";
-import { Key, Hash, MoreVertical, X, Grid } from "lucide-react";
+import {
+    Key,
+    MoreVertical,
+    X,
+    Hash,
+    Database,
+    User,
+    Settings,
+    Mail,
+    Lock,
+    ShoppingCart,
+    CreditCard,
+    Calendar,
+    MessageSquare,
+    FileText,
+    Tag,
+    Folder,
+    Shield,
+    Zap,
+    Globe,
+    Heart
+} from "lucide-react";
 import { cn } from "@/components/ui/Button";
 import { memo } from "react";
 
@@ -10,7 +33,28 @@ type TableNodeData = Table & {
     isDimmed?: boolean;
 } & Record<string, unknown>;
 
+const ICON_MAP: Record<string, any> = {
+    Database,
+    User,
+    Settings,
+    Mail,
+    Lock,
+    ShoppingCart,
+    CreditCard,
+    Calendar,
+    MessageSquare,
+    FileText,
+    Tag,
+    Folder,
+    Shield,
+    Zap,
+    Globe,
+    Heart
+};
+
 function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
+    const TableIcon = (data.icon && ICON_MAP[data.icon]) || Database;
+
     return (
         <div className={cn(
             "min-w-[220px] rounded-xl border border-white/10 bg-zinc-950 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all duration-500",
@@ -19,14 +63,14 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
             {/* Header */}
             <div className="flex items-center justify-between border-b border-white/5 bg-zinc-900 px-3 py-2.5 rounded-t-xl">
                 <div className="flex items-center gap-2">
-                    <Hash className="h-3.5 w-3.5 text-zinc-600" strokeWidth={2.5} />
+                    <TableIcon className="h-4 w-4 text-blue-500" strokeWidth={2.5} />
                     <span className="text-[14px] font-bold text-white tracking-tight">{data.name}</span>
                 </div>
                 <div className="flex items-center gap-0.5">
-                    <button onClick={data.onEdit} className="p-1 text-muted-foreground/40 hover:text-foreground hover:bg-accent rounded-md transition-colors">
+                    <button onClick={(e) => { e.stopPropagation(); data.onEdit?.(); }} className="p-1 text-muted-foreground/40 hover:text-foreground hover:bg-accent rounded-md transition-colors">
                         <MoreVertical className="h-3.5 w-3.5" />
                     </button>
-                    <button onClick={data.onDelete} className="p-1 text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors">
+                    <button onClick={(e) => { e.stopPropagation(); data.onDelete?.(); }} className="p-1 text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors">
                         <X className="h-3.5 w-3.5" />
                     </button>
                 </div>
@@ -43,7 +87,7 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
                             type="target"
                             position={Position.Left}
                             id={column.id}
-                            className="!w-2 !h-2 !bg-zinc-500 !border-none !left-[-14px] !z-50 rounded-full !transition-all hover:!scale-[2] hover:!shadow-[0_0_12px_rgba(115,115,115,0.8)]"
+                            className="!w-2.5 !h-2.5 !bg-white !border-none !left-[-15px] !opacity-0 group-hover:!opacity-100 !z-50 rounded-full !transition-all hover:!scale-[1.8] hover:!bg-[#3b82f6] shadow-[0_0_8px_rgba(255,255,255,0.3)]"
                         />
                         <div className="flex items-center gap-1.5 min-w-0">
                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
@@ -73,7 +117,7 @@ function TableNodeComponent({ data }: NodeProps<Node<TableNodeData>>) {
                             type="source"
                             position={Position.Right}
                             id={column.id}
-                            className="!w-2 !h-2 !bg-zinc-500 !border-none !right-[-14px] !z-50 rounded-full !transition-all hover:!scale-[2] hover:!shadow-[0_0_12px_rgba(115,115,115,0.8)]"
+                            className="!w-2.5 !h-2.5 !bg-white !border-none !right-[-15px] !opacity-0 group-hover:!opacity-100 !z-50 rounded-full !transition-all hover:!scale-[1.8] hover:!bg-[#3b82f6] shadow-[0_0_8px_rgba(255,255,255,0.3)]"
                         />
                     </div>
                 ))}

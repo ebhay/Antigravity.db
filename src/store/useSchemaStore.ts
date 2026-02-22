@@ -17,6 +17,8 @@ interface SchemaStore {
     addTable: (table: Omit<Table, 'id'>) => void;
     updateTable: (tableId: string, updates: Partial<Table>) => void;
     deleteTable: (tableId: string) => void;
+    hideTable: (tableId: string) => void;
+    reorderTables: (tables: Table[]) => void;
 
     addColumn: (tableId: string, column: Omit<Column, 'id'>) => void;
     updateColumn: (tableId: string, columnId: string, updates: Partial<Column>) => void;
@@ -125,6 +127,36 @@ export const useSchemaStore = create<SchemaStore>()(
                             schema: {
                                 ...p.schema,
                                 tables: p.schema.tables.filter((t) => t.id !== tableId),
+                                relationships: p.schema.relationships.filter(
+                                    (r) => r.sourceTableId !== tableId && r.targetTableId !== tableId
+                                )
+                            },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            reorderTables: (tables) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: { ...p.schema, tables },
+                            updatedAt: new Date().toISOString()
+                        }
+                        : p
+                ),
+            })),
+
+            hideTable: (tableId) => set((state) => ({
+                projects: state.projects.map((p) =>
+                    p.id === state.activeProjectId
+                        ? {
+                            ...p,
+                            schema: {
+                                ...p.schema,
+                                tables: p.schema.tables.map(t => t.id === tableId ? { ...t, hidden: true } : t),
                                 relationships: p.schema.relationships.filter(
                                     (r) => r.sourceTableId !== tableId && r.targetTableId !== tableId
                                 )
