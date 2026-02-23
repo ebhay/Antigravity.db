@@ -97,7 +97,12 @@ export function generateDrizzle(project: Project): string {
 }
 
 function mapTypeToDrizzle(type: DataType): string {
-    switch (type) {
+    const lowerType = type.toLowerCase();
+    if (lowerType.startsWith('varchar') || lowerType.startsWith('enum')) return 'varchar';
+    if (lowerType.startsWith('decimal')) return 'decimal';
+    if (lowerType.startsWith('int')) return 'integer';
+
+    switch (lowerType) {
         case 'string': return 'varchar';
         case 'text': return 'text';
         case 'int': return 'integer';
@@ -160,7 +165,12 @@ export function generateConvex(project: Project): string {
 }
 
 function mapTypeToConvex(type: DataType): string {
-    switch (type) {
+    const lowerType = type.toLowerCase();
+    if (lowerType.startsWith('varchar') || lowerType.startsWith('enum') || lowerType.includes('text')) return 'string';
+    if (lowerType.startsWith('decimal') || lowerType.startsWith('int') || lowerType.startsWith('float')) return 'number';
+    if (lowerType.startsWith('date') || lowerType.startsWith('time')) return 'number';
+
+    switch (lowerType) {
         case 'string': return 'string';
         case 'text': return 'string';
         case 'uuid': return 'string';

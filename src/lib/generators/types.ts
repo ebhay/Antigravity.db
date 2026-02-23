@@ -52,7 +52,25 @@ export function generateTypeScriptTypes(project: Project): string {
 }
 
 function mapTypeToTS(type: string): string {
-    switch (type) {
+    const lowerType = type.toLowerCase();
+
+    // Parse ENUM('admin', 'user') into 'admin' | 'user'
+    if (lowerType.startsWith('enum') && type.includes('(')) {
+        const match = type.match(/\((.*?)\)/);
+        if (match && match[1]) {
+            // match[1] is something like 'admin', 'user'
+            // replace single quotes if needed, or just return as is (TS accepts 'admin' | 'user')
+            return match[1].split(',').map(s => s.trim()).join(' | ');
+        }
+        return 'string';
+    }
+
+    if (lowerType.startsWith('varchar') || lowerType.includes('text')) return 'string';
+    if (lowerType.startsWith('decimal') || lowerType.startsWith('int') || lowerType.startsWith('float')) return 'number';
+    if (lowerType.startsWith('date') || lowerType.startsWith('time')) return 'Date';
+    if (lowerType.startsWith('boolean') || lowerType.startsWith('tinyint(1)')) return 'boolean';
+
+    switch (lowerType) {
         case 'string':
         case 'text':
         case 'uuid':

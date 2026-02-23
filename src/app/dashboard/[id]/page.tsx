@@ -274,6 +274,7 @@ function Editor() {
     const [chatMode, setChatMode] = useState<'schema' | 'query' | 'ask' | null>(null);
     const [isPromptMenuOpen, setIsPromptMenuOpen] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -334,6 +335,9 @@ function Editor() {
         if (!input.trim() || !apiKey || isAILoading || (!chatMode && !customPrompt)) return;
 
         setChatInput("");
+        if (textareaRef.current) {
+            textareaRef.current.style.height = '40px';
+        }
 
         // Detect mode from tags or selected mode
         let mode: 'generation' | 'optimization' | 'query' | 'discuss' = 'discuss';
@@ -372,7 +376,6 @@ function Editor() {
         };
 
         setMessages(prev => [...prev, newUserMessage]);
-        setChatInput("");
         setIsAILoading(true);
 
         try {
@@ -409,9 +412,17 @@ function Editor() {
 
             if (mode === 'generation' || mode === 'optimization') {
                 try {
-                    const jsonMatch = response.match(/\{[\s\S]*\}/);
-                    const jsonStr = jsonMatch ? jsonMatch[0] : response;
-                    const parsed = JSON.parse(jsonStr.replace(/```json|```/g, '').trim());
+                    let jsonMatch = response.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+                    if (!jsonMatch) {
+                        jsonMatch = response.match(/\{[\s\S]*\}/);
+                    }
+                    let jsonStr = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : response;
+
+                    jsonStr = jsonStr.replace(/```json/g, '').replace(/```/g, '').trim();
+                    jsonStr = jsonStr.replace(/(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, '');
+                    jsonStr = jsonStr.replace(/,\s*([\]}])/g, '$1');
+
+                    const parsed = JSON.parse(jsonStr);
 
                     interface AIColumn {
                         id?: string;
@@ -420,12 +431,26 @@ function Editor() {
                         primary?: boolean;
                         nullable?: boolean;
                         unique?: boolean;
+                        default?: string;
+                    }
+
+                    interface AIIndex {
+                        name?: string;
+                        columns: string[];
+                        unique?: boolean;
+                    }
+
+                    interface AICheck {
+                        name?: string;
+                        condition: string;
                     }
 
                     interface AITable {
                         id?: string;
                         name: string;
                         columns: AIColumn[];
+                        indexes?: AIIndex[];
+                        checks?: AICheck[];
                         position?: { x: number; y: number };
                     }
 
@@ -435,6 +460,7 @@ function Editor() {
                         to_table: string;
                         to_column: string;
                         type?: '1:1' | '1:N' | 'N:M';
+                        on_delete?: 'restrict' | 'cascade' | 'set-null';
                     }
 
                     if (parsed.tables) {
@@ -444,11 +470,23 @@ function Editor() {
                             columns: (t.columns || []).map((c: AIColumn, cidx: number) => ({
                                 id: c.id || `col_${Date.now()}_${cidx}`,
                                 name: c.name,
-                                type: (c.type || 'VARCHAR').toUpperCase(),
-                                isPrimary: !!c.primary,
-                                isNullable: c.nullable !== false,
+                                type: c.type ? c.type : 'VARCHAR(255)',
+                                isPrimary: c.name.toLowerCase() === 'id' ? true : !!c.primary,
+                                isNullable: c.name.toLowerCase() === 'id' ? false : (c.nullable !== false),
                                 isUnique: !!c.unique,
+                                defaultValue: c.default || undefined,
                                 isArray: false
+                            })),
+                            indexes: (t.indexes || []).map((i: AIIndex, iidx: number) => ({
+                                id: `idx_${Date.now()}_${iidx}`,
+                                name: i.name || `idx_${t.name}_${iidx}`,
+                                columns: i.columns,
+                                unique: !!i.unique
+                            })),
+                            checks: (t.checks || []).map((ck: AICheck, ckidx: number) => ({
+                                id: `chk_${Date.now()}_${ckidx}`,
+                                name: ck.name || `chk_${t.name}_${ckidx}`,
+                                condition: ck.condition
                             })),
                             position: t.position || { x: 150 + (idx * 280), y: 150 + (idx * 50) }
                         }));
@@ -467,7 +505,8 @@ function Editor() {
                                     sourceColumnId: sourceColumn.id,
                                     targetTableId: targetTable.id,
                                     targetColumnId: targetColumn.id,
-                                    type: r.type || "1:N"
+                                    type: r.type || "1:N",
+                                    onDelete: r.on_delete || "restrict"
                                 };
                             }
                             return null;
@@ -1557,6 +1596,7 @@ function Editor() {
                                     <div className="px-5 pb-3 pt-1 bg-transparent">
                                         <div className="relative group/input bg-[#121417] border border-white/5 rounded-2xl shadow-2xl pt-3 px-4 pb-3 transition-all duration-300 focus-within:border-white/10">
                                             <textarea
+                                                ref={textareaRef}
                                                 placeholder={
                                                     chatMode === 'schema' ? "Describe your database schema..." :
                                                         chatMode === 'query' ? "Ask for a database query..." :

@@ -8,7 +8,8 @@ export type DataType =
   | 'uuid'
   | 'text'
   | 'decimal'
-  | 'timestamp';
+  | 'timestamp'
+  | (string & {});
 
 export interface Column {
   id: string;
@@ -21,11 +22,26 @@ export interface Column {
   defaultValue?: string;
 }
 
+export interface Index {
+  id?: string;
+  name: string;
+  columns: string[];
+  unique: boolean;
+}
+
+export interface CheckConstraint {
+  id?: string;
+  name?: string;
+  condition: string;
+}
+
 export interface Table {
   id: string;
   name: string;
   description?: string;
   columns: Column[];
+  indexes?: Index[];
+  checks?: CheckConstraint[];
   position: { x: number; y: number };
   icon?: string;
   hidden?: boolean;
@@ -38,6 +54,7 @@ export interface Relationship {
   targetTableId: string;
   targetColumnId: string;
   type: '1:1' | '1:N' | 'N:M';
+  onDelete?: 'restrict' | 'cascade' | 'set-null';
 }
 
 export interface Project {
