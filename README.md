@@ -28,7 +28,7 @@ Stop writing SQL by hand. Draw tables, drag relationships, and watch production-
 
 ## ✨ What is Antigravity.db?
 
-**Antigravity.db** is a free, open-source, browser-based database schema designer. It lets you visually model your database — drag and drop tables, connect foreign key relationships, and instantly export production-ready code across 8+ targets including PostgreSQL, MySQL, Prisma, Drizzle, MongoDB, and TypeScript.
+**Antigravity.db** is the "Figma for databases" — a free, open-source, browser-based database schema designer. It lets you visually model your database with a premium, drag-and-drop interface and instantly export production-ready code across 10+ targets.
 
 Everything runs **entirely in your browser**. No account. No server. No telemetry. Your schema never leaves your machine unless you want it to.
 
@@ -44,15 +44,24 @@ Everything runs **entirely in your browser**. No account. No server. No telemetr
 
 ## 🚀 Features
 
-### 🖼️ Visual Schema Designer
-- **Infinite canvas** powered by [React Flow](https://reactflow.dev) — drag, drop, zoom, pan across unlimited space
-- **Snap-to-grid** layout with auto-alignment
-- **Table nodes** with columns, types, and constraint badges
-- **Relationship edges** — visually draw foreign key connections between tables by dragging column handles
-- **Schema / Relations view toggle** — focus mode that highlights only connected tables and animates edges
-- **Multi-select**, bulk move, and real-time auto-save to LocalStorage
+### 🖼️ Visual Schema Designer (Figma-Grade UX)
+- **Infinite canvas** powered by [React Flow](https://reactflow.dev) — drag, drop, zoom, and pan with sub-pixel precision.
+- **Snap-to-grid** layout with auto-alignment and distribution.
+- **Table nodes** with columns, types, and constraints visual indicators.
+- **Relationship edges** — visually draw foreign key connections by dragging handles.
+- **Multi-select**, bulk move, and real-time auto-persisting.
 
-### ⚡ Real-Time Code Generation
+### 🧠 Arc AI Assistant
+- **Intelligent Architecture Partner**: Arc understands your business intent and proposes normalized schema patterns.
+- **Natural Language Import**: Describe your business logic in plain English and watch Arc generate the tables instantly.
+- **Schema Refinement**: Ask Arc to optimize indexes or normalize complex table structures.
+
+### 🤝 Real-Time Collaboration
+- **Live Presence**: Co-edit with your team using real-time cursor awareness and active presence indicators.
+- **Shareable Links**: Collaborate with a single link — no signups or database setup required.
+- **Team Workflow**: Built for modern engineering teams to bridge the gap between design and implementation.
+
+### ⚡ Universal Code Generation
 Switch between output targets instantly — every diagram change reflects in the exports immediately:
 
 | Target | Format | Features |
@@ -69,16 +78,15 @@ Switch between output targets instantly — every diagram change reflects in the
 
 ### 📥 Import SQL Schemas
 Paste existing DDL and Antigravity.db renders it as an interactive visual diagram:
-- Supports **PostgreSQL**, **MySQL**, and **SQLite** syntax
-- Parses `CREATE TABLE`, `REFERENCES`, and `FOREIGN KEY ... REFERENCES` (inline + explicit)
-- Auto-lays tables in a responsive 4-column grid
-- Smart column type detection — maps SQL types to the internal type system
+- Supports **PostgreSQL**, **MySQL**, and **SQLite** syntax.
+- Parses `CREATE TABLE`, `REFERENCES`, and `FOREIGN KEY` constraints.
+- Smart column type detection — maps SQL types to the internal type system.
 
 ### 💾 Project Management
-- Create unlimited **named projects** on the dashboard
-- Each project is persisted to **`localStorage`** via Zustand with `persist` middleware — survives browser restarts
-- Export/import projects as **JSON snapshots**
-- Editable project names inline
+- Create unlimited **named projects** on the dashboard.
+- Each project is persisted to **`localStorage`** via Zustand with `persist` middleware.
+- Export/import projects as **JSON snapshots**.
+- Editable project names inline.
 
 ---
 

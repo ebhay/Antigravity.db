@@ -28,8 +28,82 @@
   --radius-md: 8px;
   --radius-sm: 4px;
 
-  --animate-in: in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-out: out 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
+  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
+
+  @keyframes shimmer-slide {
+    to {
+      transform: translate(calc(100cqw - 100%), 0);
+    }
+  }
+
+  @keyframes spin-around {
+    0% {
+      transform: translateZ(0) rotate(0);
+    }
+
+    15%,
+    35% {
+      transform: translateZ(0) rotate(90deg);
+    }
+
+    65%,
+    85% {
+      transform: translateZ(0) rotate(270deg);
+    }
+
+    100% {
+      transform: translateZ(0) rotate(360deg);
+    }
+  }
+
+  --animate-noise-jitter: noise-jitter 0.2s steps(2) infinite;
+
+  @keyframes noise-jitter {
+    0% {
+      transform: translate(0, 0);
+    }
+
+    10% {
+      transform: translate(-1%, -1%);
+    }
+
+    20% {
+      transform: translate(1%, 1%);
+    }
+
+    30% {
+      transform: translate(-2%, 1%);
+    }
+
+    40% {
+      transform: translate(2%, -1%);
+    }
+
+    50% {
+      transform: translate(-1%, 2%);
+    }
+
+    60% {
+      transform: translate(1%, -2%);
+    }
+
+    70% {
+      transform: translate(-2%, -2%);
+    }
+
+    80% {
+      transform: translate(2%, 2%);
+    }
+
+    90% {
+      transform: translate(-1%, -1%);
+    }
+
+    100% {
+      transform: translate(0, 0);
+    }
+  }
 }
 
 :root {
@@ -273,6 +347,10 @@ small {
 
 .perspective-1000 {
   perspective: 1000px;
+}
+
+.cta {
+  background: linear-gradient(353deg, #fff -30.77%, #e6f4f7, #0087e1, #1046e9, #061db6, #13023a, #0f071d 94.48%);
 }
 
 /* React Flow Theming */

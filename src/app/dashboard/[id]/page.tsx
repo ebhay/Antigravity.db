@@ -95,6 +95,7 @@ import { Table as TableType, Relationship as RelationshipType } from "@/types/sc
 import { toJpeg } from "html-to-image";
 import { callLLM, AIProvider } from "@/lib/ai/client";
 import { SYSTEM_PROMPTS } from "@/lib/ai/prompts";
+import { nanoid } from "nanoid";
 
 interface ChatMessage {
     id: string;
@@ -107,6 +108,312 @@ interface ChatMessage {
 const nodeTypes: NodeTypes = {
     table: TableNode,
 };
+
+type AIColumn = {
+    id?: string;
+    name?: string;
+    type?: string;
+    primary?: boolean;
+    nullable?: boolean;
+    unique?: boolean;
+    default?: string | number | boolean | null;
+    array?: boolean;
+    isArray?: boolean;
+};
+
+type AIIndex = {
+    name?: string;
+    columns?: string[];
+    unique?: boolean;
+};
+
+type AICheck = {
+    name?: string;
+    condition?: string;
+};
+
+type AITable = {
+    id?: string;
+    name?: string;
+    description?: string;
+    icon?: string;
+    columns?: AIColumn[];
+    indexes?: AIIndex[];
+    checks?: AICheck[];
+    position?: { x: number; y: number };
+};
+
+type AIRelation = {
+    from_table?: string;
+    from_column?: string;
+    to_table?: string;
+    to_column?: string;
+    type?: string;
+    on_delete?: string;
+};
+
+function toSnakeCase(value: string): string {
+    return value
+        .trim()
+        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+        .replace(/[^a-zA-Z0-9_]+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .toLowerCase();
+}
+
+function normalizeRelationshipType(value?: string): RelationshipType["type"] {
+    const v = (value || "").toLowerCase().trim();
+    if (v === "1:1" || v === "one-to-one" || v === "one_to_one") return "1:1";
+    if (v === "n:m" || v === "many-to-many" || v === "many_to_many") return "N:M";
+    return "1:N";
+}
+
+function normalizeOnDelete(value?: string): RelationshipType["onDelete"] {
+    const v = (value || "").toLowerCase().trim();
+    if (v === "cascade") return "cascade";
+    if (v === "set-null" || v === "set null" || v === "set_null") return "set-null";
+    return "restrict";
+}
+
+function normalizeDataType(value?: string): string {
+    const raw = (value || "").trim();
+    const t = raw.toLowerCase();
+    if (!raw) return "string";
+    if (t === "varchar" || t.startsWith("varchar(") || t === "char" || t.startsWith("char(")) return "string";
+    if (t === "bigint" || t === "integer" || t === "smallint" || t === "serial" || t === "bigserial") return "int";
+    if (t === "real" || t === "double" || t === "double precision" || t === "numeric") return "float";
+    if (t === "bool") return "boolean";
+    if (t === "date" || t === "time") return "datetime";
+    if (t === "jsonb") return "json";
+    return raw;
+}
+
+function inferTableIcon(tableName: string): string {
+    const n = tableName.toLowerCase();
+    if (n.includes("user") || n.includes("member") || n.includes("profile")) return "User";
+    if (n.includes("order") || n.includes("cart")) return "ShoppingCart";
+    if (n.includes("payment") || n.includes("invoice") || n.includes("billing")) return "CreditCard";
+    if (n.includes("message") || n.includes("comment") || n.includes("chat")) return "MessageSquare";
+    if (n.includes("file") || n.includes("document")) return "FileText";
+    if (n.includes("setting") || n.includes("config")) return "Settings";
+    if (n.includes("email") || n.includes("mail")) return "Mail";
+    if (n.includes("permission") || n.includes("role") || n.includes("auth")) return "Shield";
+    return "Database";
+}
+
+function relationKey(sourceTableId: string, sourceColumnId: string, targetTableId: string, targetColumnId: string): string {
+    return `${sourceTableId}:${sourceColumnId}->${targetTableId}:${targetColumnId}`;
+}
+
+function getCandidateTargetNames(fromColumnName: string): string[] {
+    const base = fromColumnName.toLowerCase().replace(/_id$/, "");
+    if (!base) return [];
+    const names = new Set<string>([base, `${base}s`, `${base}es`]);
+    if (base.endsWith("y")) names.add(`${base.slice(0, -1)}ies`);
+    return [...names];
+}
+
+function withAutoLayout(tables: TableType[], relationships: RelationshipType[]): TableType[] {
+    if (!tables.length) return tables;
+
+    const graph = new dagre.graphlib.Graph();
+    graph.setDefaultEdgeLabel(() => ({}));
+    graph.setGraph({
+        rankdir: "LR",
+        nodesep: 70,
+        ranksep: 120,
+        marginx: 60,
+        marginy: 60,
+    });
+
+    for (const t of tables) {
+        const width = 300;
+        const height = 90 + t.columns.length * 34;
+        graph.setNode(t.id, { width, height });
+    }
+
+    for (const rel of relationships) {
+        graph.setEdge(rel.sourceTableId, rel.targetTableId);
+    }
+
+    dagre.layout(graph);
+
+    return tables.map((t, idx) => {
+        const pos = graph.node(t.id);
+        if (!pos) {
+            const col = idx % 3;
+            const row = Math.floor(idx / 3);
+            return { ...t, position: { x: 120 + col * 360, y: 120 + row * 260 } };
+        }
+        return { ...t, position: { x: pos.x - 150, y: pos.y - 70 } };
+    });
+}
+
+function normalizeAISchemaPayload(parsed: Record<string, unknown>): { tables: TableType[]; relationships: RelationshipType[] } {
+    const rawTables = Array.isArray(parsed.tables) ? (parsed.tables as AITable[]) : [];
+    const rawRelations = Array.isArray(parsed.relationships)
+        ? (parsed.relationships as AIRelation[])
+        : (Array.isArray(parsed.relations) ? (parsed.relations as AIRelation[]) : []);
+
+    const tables: TableType[] = rawTables
+        .map((t, tableIndex) => {
+            const rawName = String(t?.name || `table_${tableIndex + 1}`);
+            const tableName = toSnakeCase(rawName) || `table_${tableIndex + 1}`;
+            const rawColumns = Array.isArray(t.columns) ? t.columns : [];
+
+            const columns: TableType["columns"] = rawColumns
+                .map((c, colIndex) => {
+                    const rawColName = String(c?.name || `column_${colIndex + 1}`);
+                    const columnName = toSnakeCase(rawColName) || `column_${colIndex + 1}`;
+                    const isPrimary = columnName === "id" || Boolean(c.primary);
+                    const isNullable = isPrimary ? false : (c.nullable !== false);
+                    return {
+                        id: c.id || nanoid(),
+                        name: columnName,
+                        type: normalizeDataType(c.type),
+                        isPrimary,
+                        isUnique: isPrimary ? true : Boolean(c.unique),
+                        isNullable,
+                        isArray: Boolean(c.array || c.isArray),
+                        defaultValue: c.default === null || c.default === undefined || c.default === ""
+                            ? undefined
+                            : String(c.default),
+                    };
+                })
+                .filter((c) => c.name.length > 0);
+
+            if (!columns.some((c) => c.name === "id")) {
+                columns.unshift({
+                    id: nanoid(),
+                    name: "id",
+                    type: "uuid",
+                    isPrimary: true,
+                    isUnique: true,
+                    isNullable: false,
+                    isArray: false,
+                    defaultValue: "gen_random_uuid()",
+                });
+            }
+
+            const normalizedColumns = columns.map((c) => {
+                if (!c.isPrimary) return c;
+                return { ...c, isNullable: false, isUnique: true };
+            });
+
+            const existingColumnNames = new Set(normalizedColumns.map((c) => c.name));
+            const indexes = (Array.isArray(t.indexes) ? t.indexes : [])
+                .map((i, idx) => {
+                    const columns = (Array.isArray(i.columns) ? i.columns : [])
+                        .map((colName) => toSnakeCase(String(colName)))
+                        .filter((colName) => existingColumnNames.has(colName));
+                    if (!columns.length) return null;
+                    return {
+                        id: nanoid(),
+                        name: toSnakeCase(String(i.name || `idx_${tableName}_${idx + 1}`)),
+                        columns,
+                        unique: Boolean(i.unique),
+                    };
+                })
+                .filter(Boolean) as NonNullable<TableType["indexes"]>;
+
+            const checks = (Array.isArray(t.checks) ? t.checks : [])
+                .map((ck, idx) => {
+                    const condition = String(ck.condition || "").trim();
+                    if (!condition) return null;
+                    return {
+                        id: nanoid(),
+                        name: toSnakeCase(String(ck.name || `chk_${tableName}_${idx + 1}`)),
+                        condition,
+                    };
+                })
+                .filter(Boolean) as NonNullable<TableType["checks"]>;
+
+            return {
+                id: t.id || nanoid(),
+                name: tableName,
+                description: t.description ? String(t.description) : undefined,
+                icon: t.icon || inferTableIcon(tableName),
+                columns: normalizedColumns,
+                indexes,
+                checks,
+                position: t.position || { x: 0, y: 0 },
+            };
+        })
+        .filter((t) => t.columns.length > 0);
+
+    const tableByName = new Map<string, TableType>();
+    for (const table of tables) {
+        tableByName.set(table.name.toLowerCase(), table);
+    }
+
+    const rels: RelationshipType[] = [];
+    const seen = new Set<string>();
+
+    const addRelationshipIfValid = (sourceTable: TableType, sourceColumn: TableType["columns"][number], targetTable: TableType, targetColumn: TableType["columns"][number], relType?: string, onDelete?: string) => {
+        if (sourceTable.id === targetTable.id && sourceColumn.id === targetColumn.id) return;
+        const key = relationKey(sourceTable.id, sourceColumn.id, targetTable.id, targetColumn.id);
+        if (seen.has(key)) return;
+
+        let finalOnDelete = normalizeOnDelete(onDelete);
+        if (finalOnDelete === "set-null" && !sourceColumn.isNullable) {
+            finalOnDelete = "restrict";
+        }
+
+        seen.add(key);
+        rels.push({
+            id: nanoid(),
+            sourceTableId: sourceTable.id,
+            sourceColumnId: sourceColumn.id,
+            targetTableId: targetTable.id,
+            targetColumnId: targetColumn.id,
+            type: normalizeRelationshipType(relType),
+            onDelete: finalOnDelete,
+        });
+    };
+
+    for (const r of rawRelations) {
+        const fromTableName = toSnakeCase(String(r.from_table || ""));
+        const toTableName = toSnakeCase(String(r.to_table || ""));
+        const fromColumnName = toSnakeCase(String(r.from_column || ""));
+        const toColumnName = toSnakeCase(String(r.to_column || "id")) || "id";
+        if (!fromTableName || !toTableName || !fromColumnName) continue;
+
+        const sourceTable = tableByName.get(fromTableName);
+        const targetTable = tableByName.get(toTableName);
+        if (!sourceTable || !targetTable) continue;
+
+        const sourceColumn = sourceTable.columns.find((c) => c.name === fromColumnName);
+        const targetColumn = targetTable.columns.find((c) => c.name === toColumnName) || targetTable.columns.find((c) => c.isPrimary);
+        if (!sourceColumn || !targetColumn) continue;
+
+        addRelationshipIfValid(sourceTable, sourceColumn, targetTable, targetColumn, r.type, r.on_delete);
+    }
+
+    for (const sourceTable of tables) {
+        for (const col of sourceTable.columns) {
+            if (!col.name.endsWith("_id")) continue;
+            const candidates = getCandidateTargetNames(col.name);
+            const targetTable = tables.find((t) => candidates.includes(t.name.toLowerCase()));
+            if (!targetTable || targetTable.id === sourceTable.id) continue;
+
+            const targetColumn = targetTable.columns.find((c) => c.name === "id") || targetTable.columns.find((c) => c.isPrimary);
+            if (!targetColumn) continue;
+
+            addRelationshipIfValid(
+                sourceTable,
+                col,
+                targetTable,
+                targetColumn,
+                "1:N",
+                col.isNullable ? "set-null" : "restrict"
+            );
+        }
+    }
+
+    const withLayout = withAutoLayout(tables, rels);
+    return { tables: withLayout, relationships: rels };
+}
 
 function TableListItem({ table, onDragStart, onEdit, onDelete }: {
     table: TableType,
@@ -422,138 +729,19 @@ function Editor() {
                     jsonStr = jsonStr.replace(/(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, '');
                     jsonStr = jsonStr.replace(/,\s*([\]}])/g, '$1');
 
-                    const parsed = JSON.parse(jsonStr);
-
-                    interface AIColumn {
-                        id?: string;
-                        name: string;
-                        type?: string;
-                        primary?: boolean;
-                        nullable?: boolean;
-                        unique?: boolean;
-                        default?: string;
+                    const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
+                    const normalized = normalizeAISchemaPayload(parsed);
+                    if (normalized.tables.length === 0) {
+                        throw new Error("No valid tables returned by AI.");
                     }
 
-                    interface AIIndex {
-                        name?: string;
-                        columns: string[];
-                        unique?: boolean;
-                    }
-
-                    interface AICheck {
-                        name?: string;
-                        condition: string;
-                    }
-
-                    interface AITable {
-                        id?: string;
-                        name: string;
-                        columns: AIColumn[];
-                        indexes?: AIIndex[];
-                        checks?: AICheck[];
-                        position?: { x: number; y: number };
-                    }
-
-                    interface AIRelation {
-                        from_table: string;
-                        from_column: string;
-                        to_table: string;
-                        to_column: string;
-                        type?: '1:1' | '1:N' | 'N:M';
-                        on_delete?: 'restrict' | 'cascade' | 'set-null';
-                    }
-
-                    if (parsed.tables) {
-                        const tables: TableType[] = parsed.tables.map((t: AITable, idx: number) => ({
-                            id: t.id || `table_${Date.now()}_${idx}`,
-                            name: t.name,
-                            columns: (t.columns || []).map((c: AIColumn, cidx: number) => ({
-                                id: c.id || `col_${Date.now()}_${cidx}`,
-                                name: c.name,
-                                type: c.type ? c.type : 'VARCHAR(255)',
-                                isPrimary: c.name.toLowerCase() === 'id' ? true : !!c.primary,
-                                isNullable: c.name.toLowerCase() === 'id' ? false : (c.nullable !== false),
-                                isUnique: !!c.unique,
-                                defaultValue: c.default || undefined,
-                                isArray: false
-                            })),
-                            indexes: (t.indexes || []).map((i: AIIndex, iidx: number) => ({
-                                id: `idx_${Date.now()}_${iidx}`,
-                                name: i.name || `idx_${t.name}_${iidx}`,
-                                columns: i.columns,
-                                unique: !!i.unique
-                            })),
-                            checks: (t.checks || []).map((ck: AICheck, ckidx: number) => ({
-                                id: `chk_${Date.now()}_${ckidx}`,
-                                name: ck.name || `chk_${t.name}_${ckidx}`,
-                                condition: ck.condition
-                            })),
-                            position: t.position || { x: 150 + (idx * 280), y: 150 + (idx * 50) }
-                        }));
-
-                        const relationships: RelationshipType[] = (parsed.relations || []).map((r: AIRelation, idx: number) => {
-                            const sourceTable = tables.find((t) => t.name.toLowerCase() === r.from_table.toLowerCase());
-                            const targetTable = tables.find((t) => t.name.toLowerCase() === r.to_table.toLowerCase());
-
-                            const sourceColumn = sourceTable?.columns.find((c) => c.name.toLowerCase() === r.from_column.toLowerCase());
-                            const targetColumn = targetTable?.columns.find((c) => c.name.toLowerCase() === r.to_column.toLowerCase());
-
-                            if (sourceTable && targetTable && sourceColumn && targetColumn) {
-                                return {
-                                    id: `rel_${Date.now()}_${idx}`,
-                                    sourceTableId: sourceTable.id,
-                                    sourceColumnId: sourceColumn.id,
-                                    targetTableId: targetTable.id,
-                                    targetColumnId: targetColumn.id,
-                                    type: r.type || "1:N",
-                                    onDelete: r.on_delete || "restrict"
-                                };
-                            }
-                            return null;
-                        }).filter(Boolean) as RelationshipType[];
-
-                        // Infer relationships if none provided or to supplement
-                        if (relationships.length === 0) {
-                            tables.forEach(sourceTable => {
-                                sourceTable.columns.forEach(col => {
-                                    if (col.name.endsWith('_id')) {
-                                        const targetTableName = col.name.replace('_id', '');
-                                        const pluralTargetName = targetTableName + 's';
-
-                                        const targetTable = tables.find(t =>
-                                            t.name.toLowerCase() === targetTableName.toLowerCase() ||
-                                            t.name.toLowerCase() === pluralTargetName.toLowerCase()
-                                        );
-
-                                        if (targetTable && targetTable.id !== sourceTable.id) {
-                                            const targetCol = targetTable.columns.find(c => c.isPrimary || c.name.toLowerCase() === 'id' || c.name.toLowerCase() === col.name.toLowerCase());
-                                            if (targetCol) {
-                                                const exists = relationships.some(r =>
-                                                    r.sourceTableId === sourceTable.id &&
-                                                    r.sourceColumnId === col.id &&
-                                                    r.targetTableId === targetTable.id
-                                                );
-                                                if (!exists) {
-                                                    relationships.push({
-                                                        id: `rel_infer_${sourceTable.id}_${col.id}`,
-                                                        sourceTableId: sourceTable.id,
-                                                        sourceColumnId: col.id,
-                                                        targetTableId: targetTable.id,
-                                                        targetColumnId: targetCol.id,
-                                                        type: '1:N'
-                                                    });
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                            });
-                        }
-
-                        importSchema({ tables, relationships });
-                        assistantMessage.type = 'schema';
-                        assistantMessage.content = "✨ Schema synced with canvas.";
-                    }
+                    importSchema({
+                        tables: normalized.tables,
+                        relationships: normalized.relationships,
+                    });
+                    setTimeout(() => fitView({ duration: 700, padding: 0.22 }), 80);
+                    assistantMessage.type = 'schema';
+                    assistantMessage.content = `Schema synced: ${normalized.tables.length} table(s), ${normalized.relationships.length} relationship(s).`;
                 } catch (e) {
                     console.error("Failed to parse AI response", e);
                 }
@@ -726,15 +914,25 @@ function Editor() {
 
     const onConnect = useCallback((params: Connection) => {
         if (params.source && params.target && params.sourceHandle && params.targetHandle) {
+            if (params.source === params.target && params.sourceHandle === params.targetHandle) return;
+            const alreadyExists = project?.schema.relationships.some((rel) =>
+                rel.sourceTableId === params.source &&
+                rel.sourceColumnId === params.sourceHandle &&
+                rel.targetTableId === params.target &&
+                rel.targetColumnId === params.targetHandle
+            );
+            if (alreadyExists) return;
+
             addRelationship({
                 sourceTableId: params.source,
                 sourceColumnId: params.sourceHandle,
                 targetTableId: params.target,
                 targetColumnId: params.targetHandle,
                 type: "1:N",
+                onDelete: "restrict",
             });
         }
-    }, [addRelationship]);
+    }, [addRelationship, project]);
 
     const onLayout = useCallback(() => {
         const dagreGraph = new dagre.graphlib.Graph();

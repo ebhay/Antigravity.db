@@ -1,268 +1,165 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Layout, Zap, Lock, Globe, Code2, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
+import { Database, Bolt, Brain, Lock, Users, Upload } from "lucide-react";
 
-export function Features() {
-    return (
-        <section id="features" className="py-32 px-6">
-            <div className="mx-auto max-w-6xl">
+export default function Features() {
+  return (
+    <section id="features" className="relative z-10 bg-[#0A0A0A] px-6 py-24 md:py-32">
+      <div className="mx-auto max-w-6xl">
+        <motion.header
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-12 md:mb-16"
+        >
+          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#334cec]">
+            SaaS Ready
+          </p>
+          <h2 className="max-w-2xl text-[36px] font-semibold leading-[1.04] tracking-[-0.03em] text-white md:text-[52px]">
+            The architecture foundation<br />for your next 10M users.
+          </h2>
+        </motion.header>
 
-                {/* Section label */}
-                <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5 }}
-                    className="mb-16"
-                >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-600 mb-4">
-                        Features
-                    </p>
-                    <h2 className="text-[40px] md:text-[52px] font-bold tracking-[-0.03em] leading-[1.08] text-white max-w-2xl">
-                        Everything you need to
-                        <br />
-                        <span className="text-zinc-500">design with confidence.</span>
-                    </h2>
-                </motion.div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-6">
+          <FeatureCard
+            className="md:col-span-8 min-h-[300px]"
+            icon={<Database className="h-4.5 w-4.5 text-[#4285f4]" />}
+            badge="Canvas"
+            title="Infinite canvas for your data model."
+            description="Drag, connect, and structure your schema visually. Stay in flow while relationships stay clear and documented automatically."
+            footer="Support for One-to-One, One-to-Many, Many-to-Many"
+          />
 
-                {/* Bento grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <FeatureCard
+            className="md:col-span-4 min-h-[300px]"
+            icon={<Bolt className="h-4.5 w-4.5 text-[#fbbc05]" />}
+            badge="Real-time"
+            title="Code appears as you design."
+            description="Every canvas update instantly reflects in SQL, Prisma, and TypeScript exports without a single click."
+            codeSnippet
+          />
 
-                    {/* Card 1 — Large (spans 2 cols) */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0 }}
-                        className="lg:col-span-2 group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        {/* Subtle blue glow corner */}
-                        <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full blur-3xl bg-blue-500/8 group-hover:bg-blue-500/14 transition-all duration-700" />
+          <FeatureCard
+            className="md:col-span-6 min-h-[220px]"
+            icon={<Brain className="h-4.5 w-4.5 text-[#34a853]" />}
+            badge="Arc AI"
+            title="Intelligent Architecture Partner."
+            description="Arc understands your business intent and proposes normalized patterns you can adopt or edit immediately."
+          />
 
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                                    <Layout className="h-5 w-5 text-blue-400" />
-                                </div>
-                                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-blue-400 bg-blue-500/10 border-blue-500/20">
-                                    Core
-                                </span>
-                            </div>
-                            <h3 className="text-[22px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Infinite canvas for<br />your data model.
-                            </h3>
-                            <p className="text-[14px] text-zinc-500 leading-relaxed max-w-sm">
-                                Drag, drop, and connect entities on an infinite canvas. Build even the most complex
-                                multi-tier schemas without losing clarity or control.
-                            </p>
-                        </div>
+          <FeatureCard
+            className="md:col-span-6 min-h-[220px]"
+            icon={<Users className="h-4.5 w-4.5 text-[#ea4335]" />}
+            badge="Collab"
+            title="Real-time collaboration."
+            description="Co-edit with your team using presence and cursor awareness. Built for modern engineering teams."
+          />
 
-                        {/* Visual element */}
-                        <div className="relative z-10 mt-8 flex gap-2">
-                            {["users", "posts", "comments", "likes"].map((t, i) => (
-                                <div key={t} className="flex items-center gap-1.5 rounded-lg border border-zinc-700/60 bg-zinc-800/60 px-3 py-2"
-                                    style={{ opacity: 1 - i * 0.18 }}>
-                                    <div className="h-2 w-2 rounded-full bg-blue-500" />
-                                    <span className="text-[12px] font-mono text-zinc-400">{t}</span>
-                                </div>
-                            ))}
-                        </div>
+          <FeatureCard
+            className="md:col-span-4 min-h-[320px]"
+            icon={<Lock className="h-4.5 w-4.5 text-emerald-400" />}
+            badge="Secure"
+            title="Your schema is safe and synced."
+            description="Stay in control. No account required to start. Share links for live collaboration and keep ownership of your data."
+            security
+          />
 
-                        <div className="mt-4 flex gap-2 text-[11px] font-medium text-zinc-700">
-                            <span>WebGL-accelerated</span>
-                            <span>·</span>
-                            <span>10,000+ entities</span>
-                            <span>·</span>
-                            <span>Real-time</span>
-                        </div>
-                    </motion.div>
+          <FeatureCard
+            className="md:col-span-8 min-h-[320px]"
+            icon={<Upload className="h-4.5 w-4.5 text-white/70" />}
+            badge="Import"
+            title="Import existing SQL schemas."
+            description="Paste your existing PostgreSQL, MySQL, or SQLite DDL and watch Antigravity visualize your entire database structure instantly."
+            footer="SQL DDL • Prisma Schema • More coming soon"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-                    {/* Card 2 — Code preview */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.08 }}
-                        className="group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        <div className="pointer-events-none absolute -bottom-12 -right-12 h-40 w-40 rounded-full blur-3xl bg-yellow-500/6 group-hover:bg-yellow-500/10 transition-all duration-700" />
+function FeatureCard({
+  className,
+  icon,
+  badge,
+  title,
+  description,
+  footer,
+  codeSnippet,
+  security,
+}: {
+  className: string;
+  icon: ReactNode;
+  badge: string;
+  title: string;
+  description: string;
+  footer?: string;
+  codeSnippet?: boolean;
+  security?: boolean;
+}) {
+  return (
+    <motion.article
+      initial={{ opacity: 0, scale: 0.98 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className={`group relative overflow-hidden rounded-[32px] border border-white/10 bg-white/[0.02] p-8 backdrop-blur-3xl transition-all duration-500 hover:border-white/20 hover:bg-white/[0.04] ${className}`}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.03),transparent_70%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                                    <Zap className="h-5 w-5 text-yellow-400" />
-                                </div>
-                                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-yellow-400 bg-yellow-500/10 border-yellow-500/20">
-                                    Zero latency
-                                </span>
-                            </div>
-                            <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Code appears as<br />you design.
-                            </h3>
-                            <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                Every entity you create instantly becomes production-ready SQL and TypeScript types.
-                            </p>
-                        </div>
+      <div className="relative z-10 mb-8 flex items-center justify-between">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-transform duration-500 group-hover:scale-110">
+          {icon}
+        </div>
+        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white/50">
+          {badge}
+        </span>
+      </div>
 
-                        {/* Code snippet */}
-                        <div className="relative z-10 mt-6 rounded-xl border border-zinc-800 bg-[#0d0d0f] p-4 font-mono text-[12px] leading-relaxed">
-                            <div className="text-zinc-600 mb-1">-- generated automatically</div>
-                            <div>
-                                <span className="text-blue-400">CREATE TABLE</span>
-                                <span className="text-white"> users </span>
-                                <span className="text-zinc-500">{'('}</span>
-                            </div>
-                            <div className="pl-4">
-                                <span className="text-zinc-400">id </span>
-                                <span className="text-purple-400">UUID</span>
-                                <span className="text-zinc-500"> PRIMARY KEY,</span>
-                            </div>
-                            <div className="pl-4">
-                                <span className="text-zinc-400">email </span>
-                                <span className="text-purple-400">TEXT</span>
-                                <span className="text-zinc-500"> UNIQUE NOT NULL</span>
-                            </div>
-                            <div className="text-zinc-500">{')'}</div>
-                        </div>
-                    </motion.div>
+      <div className="relative z-10">
+        <h3 className="max-w-[320px] text-[28px] font-bold leading-[1.05] tracking-[-0.03em] text-white md:text-[34px]">
+          {title}
+        </h3>
+        <p className="mt-5 max-w-[340px] text-[16px] leading-relaxed text-white/40">
+          {description}
+        </p>
+      </div>
 
-                    {/* Card 6 — AI Architecture Intelligence */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.12 }}
-                        className="lg:col-span-2 group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full blur-3xl bg-blue-500/10 group-hover:bg-blue-500/20 transition-all duration-700" />
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
-                                    <Sparkles className="h-5 w-5 text-blue-400" />
-                                </div>
-                                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full border border-blue-500/20 bg-blue-500/10 text-blue-400">
-                                    Arc AI Power
-                                </span>
-                            </div>
-                            <div className="flex flex-col md:flex-row md:items-end gap-8">
-                                <div className="flex-1">
-                                    <h3 className="text-[22px] font-bold tracking-tight text-white leading-snug mb-3">
-                                        Intelligent Architecture<br />Partner.
-                                    </h3>
-                                    <p className="text-[14px] text-zinc-500 leading-relaxed max-w-sm">
-                                        Arc AI doesn&apos;t just generate tables—it understands your business context to architect efficient, normalized schemas following industry best practices.
-                                    </p>
-                                </div>
-                                <div className="flex-1 rounded-xl border border-zinc-800 bg-black/40 p-4 font-mono text-[11px]">
-                                    <div className="text-zinc-600 mb-2">{"// arc: enterprise auth schema"}</div>
-                                    <div>
-                                        <span className="text-purple-400">CREATE TABLE </span>
-                                        <span className="text-zinc-300">sessions (</span>
-                                        <span className="text-emerald-400">...</span>
-                                    </div>
-                                    <div className="mt-1 text-emerald-400/80">-- Architected with Best Practices</div>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
+      {codeSnippet && (
+        <div className="relative z-10 mt-8 overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-4">
+          <pre className="text-[12px] leading-relaxed text-[#4285f4]/80 font-mono">
+            {`CREATE TABLE users (
+  id uuid PRIMARY KEY,
+  email text UNIQUE
+);`}
+          </pre>
+          <div className="absolute top-3 right-3 h-1.5 w-1.5 rounded-full bg-emerald-500/50" />
+        </div>
+      )}
 
-                    {/* Card 3 — Privacy (Tall card across row 2 & 3) */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.16 }}
-                        className="lg:row-span-2 group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        <div className="pointer-events-none absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-emerald-500/5 to-transparent" />
+      {security && (
+        <div className="relative z-10 mt-8 space-y-3">
+          <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/5 px-4 py-3 text-[13px] text-white/70">
+            <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            End-to-end encrypted
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/5 px-4 py-3 text-[13px] text-white/50">
+            <div className="h-1.5 w-1.5 rounded-full bg-white/20" />
+            No account required
+          </div>
+        </div>
+      )}
 
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                                    <Lock className="h-5 w-5 text-emerald-400" />
-                                </div>
-                                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
-                                    Secure
-                                </span>
-                            </div>
-                            <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Your schema is<br />safe and synced.
-                            </h3>
-                            <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                No accounts required, but your work is automatically saved and synced to the cloud securely using end-to-end encryption.
-                            </p>
-                        </div>
-
-                        <div className="relative z-10 mt-6 flex flex-col gap-3">
-                            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-3">
-                                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15">
-                                    <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                </div>
-                                <span className="text-[11px] font-medium text-emerald-400/80">Cloud synced</span>
-                            </div>
-                            <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
-                                <span className="text-[10px] font-mono text-zinc-600">KEY: AES-256-GCM</span>
-                            </div>
-                        </div>
-                    </motion.div>
-
-                    {/* Card 4 — Collaboration */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.2 }}
-                        className="group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        <div className="pointer-events-none absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-purple-500/5 to-transparent" />
-
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                                    <Globe className="h-5 w-5 text-purple-400" />
-                                </div>
-                                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-purple-400 bg-purple-500/10 border-purple-500/20">
-                                    Live Now
-                                </span>
-                            </div>
-                            <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Real-time Architectural<br />Collaboration.
-                            </h3>
-                            <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                Share a link and build together. High-performance P2P sync allows distributed teams to architect complex schemas in real-time.
-                            </p>
-                        </div>
-                    </motion.div>
-
-                    {/* Card 5 — Import SQL */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.24 }}
-                        className="group relative flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 overflow-hidden hover:border-zinc-700 transition-colors duration-300"
-                    >
-                        <div className="relative z-10">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                                    <Code2 className="h-5 w-5 text-zinc-400" />
-                                </div>
-                                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border text-zinc-400 bg-zinc-800 border-zinc-700">
-                                    Import
-                                </span>
-                            </div>
-                            <h3 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-3">
-                                Import existing<br />SQL schemas.
-                            </h3>
-                            <p className="text-[14px] text-zinc-500 leading-relaxed">
-                                Paste PostgreSQL/MySQL DDL and render visually instantly.
-                            </p>
-                        </div>
-                    </motion.div>
-
-                </div>
-            </div>
-        </section>
-    );
+      {footer && (
+        <div className="relative z-10 mt-auto pt-8">
+          <p className="text-[11px] font-medium uppercase tracking-widest text-white/25">
+            {footer}
+          </p>
+        </div>
+      )}
+    </motion.article>
+  );
 }

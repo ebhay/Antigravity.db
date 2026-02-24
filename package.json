@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@react-three/fiber": "^9.5.0",
+    "@shadergradient/react": "^2.4.20",
     "@types/crypto-js": "^4.2.2",
     "@types/dagre": "^0.7.53",
     "@xyflow/react": "^12.10.0",
@@ -22,6 +23,7 @@
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.574.0",
     "mongoose": "^9.2.1",
+    "motion": "^12.34.3",
     "nanoid": "^5.1.6",
     "next": "16.1.6",
     "radix-ui": "^1.4.3",
@@ -31,6 +33,7 @@
     "tailwind-merge": "^3.5.0",
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.167.1",
+    "vaul": "^1.1.2",
     "ws": "^8.18.0",
     "y-webrtc": "^10.3.0",
     "yjs": "^13.6.29",

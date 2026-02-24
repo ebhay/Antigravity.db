@@ -1,104 +1,72 @@
 "use client";
 
-import { Database, Github, Twitter } from "lucide-react";
-import Link from "next/link";
-
-const links: Record<string, { label: string; href: string }[]> = {
-    Product: [
-        { label: "Designer", href: "/dashboard" },
-        { label: "Changelog", href: "#" },
-        { label: "Roadmap", href: "#" },
-    ],
-    Resources: [
-        { label: "Documentation", href: "#" },
-        { label: "GitHub", href: "https://github.com/ebhay/Antigravity.db" },
-        { label: "Community", href: "#" },
-    ],
-    Legal: [
-        { label: "Privacy", href: "#" },
-        { label: "License (MIT)", href: "#" },
-        { label: "Terms", href: "#" },
-    ],
-};
+import { motion } from "framer-motion";
 
 export function Footer() {
     return (
-        <footer className="border-t border-zinc-800/60 bg-zinc-950/40 px-6 pt-16 pb-10">
-            <div className="mx-auto max-w-6xl">
+        <footer className="relative z-10 overflow-hidden bg-[#0A0A0A] py-24 md:py-32">
+            <div className="mx-auto max-w-[1400px] px-6">
+                <div className="relative flex flex-col items-center justify-center">
+                    {/* Massive background branding */}
+                    <motion.h2
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+                        className="pointer-events-none select-none text-center font-black tracking-[-0.05em] leading-none"
+                        style={{
+                            fontSize: 'clamp(80px, 18vw, 240px)',
+                            color: 'rgba(255, 255, 255, 0.03)'
+                        }}
+                    >
+                        Antigravity<span className="opacity-50">.db</span>
+                    </motion.h2>
 
-                {/* Top row */}
-                <div className="flex flex-col lg:flex-row gap-16 justify-between mb-16">
-
-                    {/* Brand */}
-                    <div className="max-w-xs">
-                        <Link href="/" className="inline-flex items-center gap-2.5 mb-5 group">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white">
-                                <Database className="h-4 w-4 text-black" strokeWidth={2.5} />
-                            </div>
-                            <span className="text-[15px] font-semibold tracking-tight text-white">
-                                Antigravity<span className="text-zinc-600">.db</span>
-                            </span>
-                        </Link>
-                        <p className="text-[13px] text-zinc-500 leading-relaxed">
-                            A free, cloud-powered visual database schema designer for modern engineers.
-                            Built for speed with Arc AI. Just brief, partner, and export.
+                    {/* Contributors PFPs */}
+                    <div className="absolute inset-x-0 flex flex-col items-center justify-center gap-6">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-white">
+                            made with love
                         </p>
-
-                        {/* Social */}
-                        <div className="mt-6 flex gap-3">
+                        <div className="flex items-center justify-center -space-x-3">
                             {[
-                                { icon: Github, label: "GitHub", href: "https://github.com/ebhay/Antigravity.db" },
-                                { icon: Twitter, label: "Twitter", href: "https://twitter.com" },
-                            ].map(({ icon: Icon, label, href }) => (
-                                <a
-                                    key={label}
-                                    href={href}
+                                { username: "ebhay", name: "Abhay" },
+                                { username: "adarshabhishek", name: "Adarsh" },
+                                { username: "Sthakur729", name: "Sthakur" },
+                                { username: "soumyajit069", name: "Soumyajit" },
+                                { username: "itsabhinavism", name: "Abhinav" },
+                                { username: "ALOK0078", name: "Alok" },
+                            ].map(({ username, name }, i) => (
+                                <motion.a
+                                    key={username}
+                                    href={`https://github.com/${username}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    aria-label={label}
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-white hover:border-zinc-700 transition-colors"
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    whileInView={{ opacity: 1, scale: 1 }}
+                                    viewport={{ once: true }}
+                                    transition={{ duration: 0.4, delay: i * 0.1 }}
+                                    whileHover={{
+                                        scale: 1.2,
+                                        zIndex: 50,
+                                        transition: { duration: 0.2 }
+                                    }}
+                                    className="relative h-12 w-12 rounded-full border-2 border-[#0A0A0A] bg-zinc-900 shadow-2xl transition-all"
                                 >
-                                    <Icon className="h-3.5 w-3.5" />
-                                </a>
+                                    <img
+                                        src={`https://github.com/${username}.png?size=96`}
+                                        alt={name}
+                                        className="h-full w-full rounded-full object-cover opacity-80 transition-opacity hover:opacity-100"
+                                        loading="lazy"
+                                    />
+                                </motion.a>
                             ))}
                         </div>
                     </div>
-
-                    {/* Links */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-10">
-                        {Object.entries(links).map(([category, items]) => (
-                            <div key={category}>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-600 mb-4">
-                                    {category}
-                                </p>
-                                <ul className="space-y-3">
-                                    {items.map(({ label, href }) => (
-                                        <li key={label}>
-                                            <Link
-                                                href={href}
-                                                className="text-[13px] text-zinc-500 hover:text-zinc-300 transition-colors"
-                                            >
-                                                {label}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Bottom bar */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-zinc-800/60 pt-8">
-                    <p className="text-[12px] text-zinc-700">
-                        © 2026 Antigravity Projects. All rights reserved.
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <div className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-[12px] text-zinc-700">All systems operational</span>
-                    </div>
                 </div>
             </div>
+
+            {/* Subtle bottom line */}
+            <div className="absolute bottom-0 left-0 h-[1px] w-full bg-gradient-to-r from-transparent via-white/5 to-transparent" />
         </footer>
     );
 }

@@ -1,20 +1,14 @@
 "use client";
 
+import { Project } from "@/types/schema";
 import { useSchemaStore } from "@/store/useSchemaStore";
 import {
     Database,
     Search,
     Plus,
-    ChevronRight,
-    Trash2,
     Clock,
     Layers,
     GitFork,
-    Sparkles,
-    Table as TableIcon,
-    ChevronUp,
-    Code2,
-    HelpCircle,
     ArrowDownAz,
     SlidersHorizontal,
     Check,
@@ -27,7 +21,7 @@ import {
     Pyramid,
     Download,
     Edit2,
-    Save
+    Trash2
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,10 +77,11 @@ export default function DashboardPage() {
 
             // Auto-close after brief delay to show success
             setTimeout(() => setShowApiKeyInput(false), 800);
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const errorMessage = error instanceof Error ? error.message : "Unknown Error";
             setIsValidated(false);
             alert("Connect Failed: The API key provided is invalid or inactive. Please retry with a different key.");
-            console.error("Gemini Auth Error:", error.message);
+            console.error("Gemini Auth Error:", errorMessage);
         } finally {
             setIsKeyValidating(false);
         }
@@ -288,7 +283,7 @@ export default function DashboardPage() {
                                                     <button
                                                         key={m.id}
                                                         onClick={() => {
-                                                            setSortBy(m.id as any);
+                                                            setSortBy(m.id as 'updated' | 'name');
                                                             setIsSortMenuOpen(false);
                                                         }}
                                                         className={cn(
@@ -363,7 +358,7 @@ export default function DashboardPage() {
                                 {!isValidated ? (
                                     <div className="space-y-6">
                                         <div className="text-[18px] sm:text-[21px] leading-[1.5] font-medium tracking-tight text-white mb-2">
-                                            Hello! I'm Arc, your intelligent database partner.<br />
+                                            Hello! I&apos;m Arc, your intelligent database partner.<br />
                                             <span className="text-zinc-400">
                                                 I can help you dynamically design schemas, configure models, and architect your backend from text.
                                                 Connect your <span className="text-white font-semibold">Google Gemini</span> key to begin.</span>
@@ -388,7 +383,7 @@ export default function DashboardPage() {
                                     </div>
                                 ) : (
                                     <div className="text-[18px] sm:text-[21px] leading-[1.5] font-medium tracking-tight text-zinc-400">
-                                        <div className="text-white mb-1">Hello! I'm Arc, your intelligent database partner.</div>
+                                        <div className="text-white mb-1">Hello! I&apos;m Arc, your intelligent database partner.</div>
                                         Describe what you’re building, and I’ll generate a <span className="text-white font-semibold">clean, scalable database schema</span> for you.
                                     </div>
                                 )}
@@ -460,7 +455,7 @@ export default function DashboardPage() {
     );
 }
 
-function ProjectListItem({ project, onDelete }: { project: any, onDelete: () => void }) {
+function ProjectListItem({ project, onDelete }: { project: Project, onDelete: () => void }) {
     const { updateProjectName } = useSchemaStore();
     const [isEditing, setIsEditing] = useState(false);
     const [newName, setNewName] = useState(project.name);
